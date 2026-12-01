@@ -133,7 +133,9 @@ public class AuthService : IAuthService
                 PhoneNumber = user.PhoneNumber,
                 Role = (int)user.Role,
                 RoleName = user.Role.ToString(),
-                ProfileImageUrl = user.ProfileImageUrl
+                ProfileImageUrl = user.ProfileImageUrl,
+                MemberId = user.MemberId,
+                MustChangePassword = user.MustChangePassword
             }
         }, "Login successful.");
     }

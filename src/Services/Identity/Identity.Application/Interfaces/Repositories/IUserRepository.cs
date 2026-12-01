@@ -16,6 +16,7 @@ public interface IUserRepository
     Task<List<User>> GetReceptionistsByGymIdAsync(Guid gymId, CancellationToken cancellationToken = default);
     Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default);
     Task<bool> ExistsByPhoneNumberAsync(string phoneNumber, CancellationToken cancellationToken = default);
+    Task<bool> ExistsByMemberIdAsync(Guid memberId, CancellationToken cancellationToken = default);
     Task AddAsync(User user, CancellationToken cancellationToken = default);
     Task UpdateAsync(User user, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<User> Items, int TotalCount)> GetGymOwnersPagedAsync(
