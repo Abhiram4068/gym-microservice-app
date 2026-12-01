@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Notifications.Application\Notifications.Application.csproj" />
     <ProjectReference Include="..\Notifications.Domain\Notifications.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\GymPlatform.Contracts\GymPlatform.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\GymPlatform.Messaging\GymPlatform.Messaging.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
