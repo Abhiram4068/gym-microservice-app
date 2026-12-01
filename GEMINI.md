@@ -6,7 +6,7 @@
 
 ## 1. Project Overview & Target Architecture
 
-GMAP is a **multi-tenant, event-driven SaaS platform** that automates gym operations: tenant onboarding, staff access control, member registration, membership lifecycle, invoicing & payments, automated notifications, and owner operational reporting.
+GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; only member-to-gym membership payments are billed) that automates gym operations: tenant onboarding, staff access control, member registration, membership lifecycle, invoicing & payments, automated notifications, and owner operational reporting.
 
 ### Technology Stack
 | Layer | Target / SRS Baseline | Current Repo Reality |
@@ -22,7 +22,7 @@ GMAP is a **multi-tenant, event-driven SaaS platform** that automates gym operat
 
 ### Service Boundaries (Database-per-Service)
 1. **`GymPlatform.Gateway`** — YARP reverse proxy. Routes external HTTPS/HTTP traffic, forwards correlation IDs, applies rate limits/CORS. **Zero** business logic, **zero** database access, **never** consumes RabbitMQ events.
-2. **`Identity`** — Authentication, JWT + refresh token rotation, SuperAdmin tenant approval/rejection, GymOwner & staff (`Receptionist`, `Trainer`) management, gym profile.
+2. **`Identity`** — Authentication, JWT + refresh token rotation, SuperAdmin tenant approval/rejection, GymOwner & staff (`Receptionist`) management, gym profile, and `Member` login account linking (`User.MemberId`).
 3. **`Members`** — `Member` profile records, `Membership` time-bounded entitlements (strictly separate from `Member`), renewal, expiry scanning (`MembershipExpiringSoonV1`), and membership activation upon verified payment (`PaymentCapturedV1`).
 4. **`Billing`** — Membership plans/pricing catalogue, `Invoice` & `InvoiceLine` (preserving plan/price snapshots), `Payment`, Razorpay order creation, raw-body webhook signature verification, idempotent `WebhookReceipt`, publishing `PaymentCapturedV1`.
 5. **`Notifications`** — Event-driven outbound messaging behind `IMessageSender` (Fake/Console sender for dev, WhatsApp Cloud API adapter for prod), `Notification` & `NotificationAttempt` persistence, deduplication by business key.
@@ -59,7 +59,7 @@ GMAP is a **multi-tenant, event-driven SaaS platform** that automates gym operat
 
 ### Not Yet Implemented (Scaffolded / Pending)
 - `GymPlatform.Gateway`: Rate limiting on auth/webhook endpoints.
-- `Identity` gaps: `Trainer` creation/management, GymOwner profile/settings (`TimezoneId`, `CurrencyCode`, notification preferences), `/api/v1/` route standardization, member login/user-account provisioning.
+- `Identity` gaps: GymOwner profile/settings (`TimezoneId`, `CurrencyCode`, notification preferences), `/api/v1/` route standardization, and `Member` login/user-account provisioning (linked via `User.MemberId`).
 - `GymPlatform.Contracts` (event contracts).
 - `Members` gaps: `Membership` entity & state machine, renewal, expiry scanning `BackgroundService`, and Outbox/RabbitMQ publishing.
 - `Billing`, `Notifications`, `Reporting` services (all layers contain only template `Class1.cs` / `Program.cs`).
@@ -117,7 +117,7 @@ Following the SRS roadmap and current repo state, work proceeds in vertical slic
 
 ### Phase 1 — Foundation Hardening, Identity Completion & YARP Gateway
 - [x] **Shared Primitives (`GymPlatform.Common`)**: `ClaimsPrincipalExtensions`, `PaginationHelper`, and typed `ErrorType` / `ApiResponse<T>` mapping implemented; *(pending: global `ProblemDetails` exception handler and Correlation ID middleware)*.
-- [ ] **Identity Enhancements**: Add `Trainer` creation/listing/status management, `Gym` profile settings (`TimeZoneId`, `CurrencyCode`, notification preferences), and align routes toward `/api/v1/...` (or clean YARP path transforms).
+- [ ] **Identity Enhancements**: Add `Member` login provisioning (`User.MemberId`), `Gym` profile settings (`TimeZoneId`, `CurrencyCode`, notification preferences), and align routes toward `/api/v1/...` (or clean YARP path transforms).
 - [x] **YARP API Gateway (`GymPlatform.Gateway`)**: Configured YARP routes, CORS, and `X-Correlation-ID` forwarding; pointed frontend `/api` proxy to Gateway *(rate limiting on auth/webhook endpoints still pending)*.
 - [ ] **Local Infra & RabbitMQ (No-Docker Options)**: Configure RabbitMQ without Docker using either **CloudAMQP** (free "Little Lemur" hosted tier) or a **native Windows install** (`Erlang.ErlangOTP` + `RabbitMQ.RabbitMQServer` with `rabbitmq_management` UI), or `docker-compose.yml` where permitted. Store DB, JWT, and RabbitMQ connection strings per service via `dotnet user-secrets` (no secrets committed).
 
@@ -140,8 +140,8 @@ Following the SRS roadmap and current repo state, work proceeds in vertical slic
 - [ ] **`Reporting` Service**: Separate read-model DB + idempotent event consumers maintaining active/expired/pending-payment counts and daily owner summaries; expose `/api/v1/reports/*`.
 - [ ] **Frontend Portals**:
   - **Receptionist Portal**: Register member, search/list/detail, select plan, initiate payment/renewal, view payment/invoice status.
-  - **Gym Owner Portal**: Plans management, Trainer management, Gym profile/timezone settings, Reports dashboard.
-  - **Trainer Portal**: Dashboard, profile, permitted member view.
+  - **Gym Owner Portal**: Plans management, Receptionist management, Gym profile/timezone settings, Reports dashboard.
+  - **Member Portal**: Login, membership details, payment history/receipts, and renewal.
 
 ### Phase 6 — Observability, Testing & CI/CD
 - [ ] **Observability**: Serilog structured logging (redacting secrets/PII), OpenTelemetry tracing across HTTP + MassTransit, `/health/live` and `/health/ready` checks.

@@ -151,7 +151,7 @@ deployment environment and agreed before production launch.
 ### SaaS platform administration
 
 -   Super Admin authentication.
--   Gym tenant creation and management.
+-   Gym tenant creation and management (platform is free for gym owners; no SaaS subscription billing).
 -   Initial Gym Owner provisioning.
 -   Tenant activation and deactivation.
 -   Basic platform-level tenant overview.
@@ -167,7 +167,6 @@ deployment environment and agreed before production launch.
 ### Staff operations
 
 -   Receptionist account creation by Gym Owner.
--   Trainer account creation by Gym Owner.
 -   Member registration and search.
 -   Membership plan selection.
 -   Membership start and expiry date management.
@@ -271,10 +270,6 @@ workflow.
   Receptionist                        Performs front-desk registration
                                       and membership operations
 
-  Trainer                             Works with assigned gym members
-                                      and, in future, attendance/training
-                                      data
-
   Gym Member                          Purchases and uses a gym membership
 
   Payment Provider                    Processes payment transactions
@@ -287,8 +282,8 @@ workflow.
 
 ## 7.2 User Roles
 
-The platform has four administrative/staff account roles and one
-customer persona.
+The platform has three administrative/staff account roles (Super Admin,
+Gym Owner, Receptionist) and one customer/member role (Gym Member).
 
 ### 7.2.1 Super Admin
 
@@ -310,7 +305,7 @@ imply unrestricted access to all customer data.
 The Gym Owner is the administrator of one gym tenant.
 
 Responsibilities: - Manage gym profile and operational settings. -
-Create Receptionist and Trainer accounts. - Activate or deactivate staff
+Create Receptionist accounts. - Activate or deactivate staff
 accounts. - Create and manage gym membership plans, subject to the
 product's billing model. - View member, membership, invoice, and payment
 information. - View daily operational reports. - Configure notification
@@ -335,45 +330,25 @@ Restrictions: - Cannot manage tenants. - Cannot create or promote staff
 accounts. - Cannot change gym-level security settings. - Cannot access
 platform-wide reports. - Cannot view or modify another tenant's data.
 
-### 7.2.4 Trainer
+### 7.2.4 Gym Member
 
-The Trainer supports gym operations.
+A Gym Member is the customer who purchases a gym membership. A member
+record is created in the Members service and can optionally be linked to
+an authenticated User login account (`User.MemberId`) for self-service
+portal access.
 
-MVP responsibilities: - Sign in securely. - View their own profile. -
-View permitted member details if the gym enables this access. - View
-membership validity for assigned members where applicable.
-
-Future responsibilities: - Mark attendance. - View training schedules. -
-Manage assigned workout plans. - Track fitness progress.
-
-Restrictions: - Cannot manage billing or staff. - Cannot change
-membership prices. - Cannot access unrelated members unless authorized
-by gym policy.
-
-### 7.2.5 Gym Member
-
-A Gym Member is the customer who purchases a gym membership. A member is
-a business record, not automatically an authenticated platform user.
-
-MVP capabilities: - Be registered by a Receptionist. - Receive welcome,
+Capabilities: - Be registered by a Receptionist. - Receive welcome,
 expiry, and payment messages. - Have membership and payment records
-maintained by the gym.
-
-Future member-portal capabilities: - Sign in to view membership
-details. - View invoices and payment history. - Download receipts. -
-Renew a membership. - View attendance history. - Manage communication
-preferences where legally and operationally appropriate.
-
-A member login account is optional and must be linked to the
-corresponding Member record if introduced.
+maintained by the gym. - Sign in to view membership details, invoices,
+payment history, and renew a membership.
 
 ## 7.3 User Creation Hierarchy
 
 1.  Super Admin creates a Gym tenant and provisions its initial Gym
     Owner.
-2.  Gym Owner signs in and creates Receptionist and Trainer accounts.
-3.  Receptionist registers Gym Member records.
-4.  Gym Members do not need login credentials in the MVP.
+2.  Gym Owner signs in and creates Receptionist accounts.
+3.  Receptionist registers Gym Member records (and optional member login
+    accounts linked via `User.MemberId`).
 
 ------------------------------------------------------------------------
 
@@ -763,9 +738,10 @@ and legal policy.
                                                   to create Receptionist
                                                   accounts.
 
-  FR-STAFF-002            P0                      Gym Owner shall be able
-                                                  to create Trainer
-                                                  accounts.
+  FR-STAFF-002            P0                      Member login accounts
+                                                  can be provisioned and
+                                                  linked to a Member
+                                                  record via MemberId.
 
   FR-STAFF-003            P0                      Staff accounts shall be
                                                   assigned to the owner's
@@ -1860,17 +1836,10 @@ Pages: - Dashboard / quick actions. - Register member. - Member list. -
 Member details. - Membership purchase/renewal. - Payment status. -
 Invoice/receipt view.
 
-## 15.5 Trainer Portal
+## 15.5 Member Portal
 
-MVP pages: - Dashboard. - Profile. - Assigned members, if assignment is
-enabled.
-
-Future pages: - Attendance. - Workout plans. - Training schedule.
-
-## 15.6 Member Portal
-
-Not required for MVP. Future pages: - Login. - Membership details. -
-Payment history. - Receipts. - Renewal. - Attendance history.
+Pages: - Login. - Membership details. - Payment history. - Receipts. -
+Renewal.
 
 ------------------------------------------------------------------------
 
@@ -2124,8 +2093,8 @@ tests depend on a developer's personal broker.
 ## 18.5 End-to-End Testing
 
 Primary end-to-end scenario: 1. Super Admin creates a tenant and Gym
-Owner. 2. Gym Owner signs in. 3. Gym Owner creates Receptionist and
-Trainer accounts. 4. Receptionist signs in. 5. Receptionist registers a
+Owner. 2. Gym Owner signs in. 3. Gym Owner creates Receptionist
+accounts. 4. Receptionist signs in. 5. Receptionist registers a
 member and selects a plan. 6. Billing creates an invoice/payment order.
 7. Razorpay test payment is completed. 8. Billing verifies webhook and
 publishes PaymentCaptured. 9. Members activates the appropriate
@@ -2374,7 +2343,7 @@ pass.
 
 ### AC-002: Staff onboarding
 
--   Gym Owner creates Receptionist and Trainer.
+-   Gym Owner creates Receptionist accounts.
 -   New accounts belong to the correct tenant.
 -   Staff cannot elevate their own roles.
 
@@ -2540,7 +2509,7 @@ story.
 2.  Create FitZone Gym.
 3.  Provision its Gym Owner.
 4.  Log in as Gym Owner.
-5.  Create Receptionist and Trainer accounts.
+5.  Create Receptionist accounts.
 
 ## Demo 2 --- Member registration
 
@@ -2752,9 +2721,6 @@ service contracts before coding.
 
   Receptionist                        Staff member responsible for
                                       front-desk operations
-
-  Trainer                             Staff member responsible for
-                                      fitness-related operations
 
   Gym Member                          Customer who purchases a gym
                                       membership
