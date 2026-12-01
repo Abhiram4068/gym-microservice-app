@@ -13,7 +13,6 @@ public class GymUserDto
     public string? PhoneNumber { get; set; }
     public int Role { get; set; }
     public string RoleName { get; set; } = string.Empty;
-    public string? ProfileImageUrl { get; set; }
     public Guid? MemberId { get; set; }
     public bool MustChangePassword { get; set; }
 }

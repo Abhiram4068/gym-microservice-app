@@ -81,8 +81,7 @@ public class AuthService : IAuthService
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 Role = (int)user.Role,
-                RoleName = user.Role.ToString(),
-                ProfileImageUrl = user.ProfileImageUrl
+                RoleName = user.Role.ToString()
             }
         }, "Login successful.");
     }
@@ -136,7 +135,6 @@ public class AuthService : IAuthService
                 PhoneNumber = user.PhoneNumber,
                 Role = (int)user.Role,
                 RoleName = user.Role.ToString(),
-                ProfileImageUrl = user.ProfileImageUrl,
                 MemberId = user.MemberId,
                 MustChangePassword = user.MustChangePassword
             }

@@ -11,7 +11,6 @@ public record CreateMemberRequestDto
     public string PhoneNumber { get; init; } = string.Empty;
     public DateOnly? DateOfBirth { get; init; }
     public Gender? Gender { get; init; }
-    public string? ProfileImageUrl { get; init; }
     public string? Address { get; init; }
     public string? EmergencyContactName { get; init; }
     public string? EmergencyContactPhone { get; init; }

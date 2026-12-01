@@ -52,10 +52,6 @@ public class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(m => m.Gender)
             .IsRequired(false);
 
-        builder.Property(m => m.ProfileImageUrl)
-            .IsRequired(false)
-            .HasMaxLength(2048);
-
         builder.Property(m => m.Address)
             .IsRequired(false)
             .HasMaxLength(500);

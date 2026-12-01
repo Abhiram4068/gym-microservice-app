@@ -3,7 +3,7 @@ import axiosClient from './axiosClient';
 export const membersApi = {
   /**
    * Create a new member for the authenticated Receptionist's gym (Members Service)
-   * @param {Object} data - { firstName, lastName, email, phoneNumber, dateOfBirth, gender, profileImageUrl, address, emergencyContactName, emergencyContactPhone, emergencyContactRelation, joiningDate }
+   * @param {Object} data - { firstName, lastName, email, phoneNumber, dateOfBirth, gender, address, emergencyContactName, emergencyContactPhone, emergencyContactRelation, joiningDate }
    */
   createMember: async (data) => {
     try {
