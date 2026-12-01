@@ -1,5 +1,5 @@
 import axiosClient from './axiosClient';
-import { saveSession, clearSession } from '../utils/tokenStorage';
+import { saveSession, clearSession, getUserData, setUserData } from '../utils/tokenStorage';
 
 export const authApi = {
   adminLogin: async (email, password) => {
@@ -114,6 +114,37 @@ export const authApi = {
         success: false,
         message,
         errors
+      };
+    }
+  },
+
+  changePassword: async ({ currentPassword, newPassword, confirmPassword }) => {
+    try {
+      const response = await axiosClient.post('/auth/change-password', {
+        currentPassword,
+        newPassword,
+        confirmPassword
+      });
+
+      const currentUser = getUserData();
+      if (currentUser) {
+        setUserData({ ...currentUser, mustChangePassword: false });
+      }
+
+      return {
+        success: true,
+        message: response.data?.message || 'Password changed successfully.'
+      };
+    } catch (error) {
+      const respData = error.response?.data;
+      const message =
+        respData?.message ||
+        (Array.isArray(respData?.errors) ? respData.errors.join(', ') : null) ||
+        'Failed to change password.';
+      return {
+        success: false,
+        message,
+        errors: respData?.errors || []
       };
     }
   }

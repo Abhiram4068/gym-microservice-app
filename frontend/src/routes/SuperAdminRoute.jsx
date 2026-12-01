@@ -18,7 +18,7 @@ const SuperAdminRoute = () => {
   // Redirect users with other roles to their dedicated spaces
   if (role === UserRole.GymOwner) return <Navigate to="/owner/dashboard" replace />;
   if (role === UserRole.Receptionist) return <Navigate to="/receptionist/dashboard" replace />;
-  if (role === UserRole.Trainer) return <Navigate to="/trainer/dashboard" replace />;
+  if (role === UserRole.Member) return <Navigate to="/member/dashboard" replace />;
 
   return <Navigate to="/superadmin/login" replace />;
 };

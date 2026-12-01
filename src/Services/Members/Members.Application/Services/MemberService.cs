@@ -19,17 +19,20 @@ namespace Members.Application.Services;
 public class MemberService : IMemberService
 {
     private readonly IMemberRepository _memberRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateMemberRequestDto> _validator;
     private readonly IEventBus _eventBus;
     private readonly ILogger<MemberService> _logger;
 
     public MemberService(
         IMemberRepository memberRepository,
+        IUnitOfWork unitOfWork,
         IValidator<CreateMemberRequestDto> validator,
         IEventBus eventBus,
         ILogger<MemberService> logger)
     {
         _memberRepository = memberRepository;
+        _unitOfWork = unitOfWork;
         _validator = validator;
         _eventBus = eventBus;
         _logger = logger;
@@ -98,6 +101,8 @@ public class MemberService : IMemberService
                 Email: member.Email,
                 PhoneNumber: member.PhoneNumber),
             cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Member {MemberId} ({MemberCode}) created for Gym {GymId} by User {UserId}",
             member.Id, member.MemberCode, gymId, receptionistId);

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { authApi } from "../../api/auth";
 import {
+  getUserData,
   getUserRole,
   isAuthenticated,
   UserRole,
@@ -23,7 +24,7 @@ const GymLogin = () => {
     ? "Your session has expired. Please log in again."
     : "";
 
-  // Redirect if already logged in as gym owner/staff
+  // Redirect if already logged in as gym owner/staff/member
   useEffect(() => {
     if (isAuthenticated()) {
       const role = getUserRole();
@@ -31,8 +32,9 @@ const GymLogin = () => {
         navigate("/owner/dashboard", { replace: true });
       } else if (role === UserRole.Receptionist) {
         navigate("/receptionist/dashboard", { replace: true });
-      } else if (role === UserRole.Trainer) {
-        navigate("/trainer/dashboard", { replace: true });
+      } else if (role === UserRole.Member) {
+        const user = getUserData();
+        navigate(user?.mustChangePassword ? "/member/change-password" : "/member/dashboard", { replace: true });
       }
     }
   }, [navigate]);
@@ -55,8 +57,9 @@ const GymLogin = () => {
           navigate(redirectTo, { replace: true });
         } else if (roleNum === UserRole.Receptionist) {
           navigate("/receptionist/dashboard", { replace: true });
-        } else if (roleNum === UserRole.Trainer) {
-          navigate("/trainer/dashboard", { replace: true });
+        } else if (roleNum === UserRole.Member) {
+          const mustChange = result.data?.user?.mustChangePassword;
+          navigate(mustChange ? "/member/change-password" : "/member/dashboard", { replace: true });
         } else {
           navigate("/owner/dashboard", { replace: true });
         }

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import SuperAdminRoute from './SuperAdminRoute';
 import GymOwnerRoute from './GymOwnerRoute';
 import ReceptionistRoute from './ReceptionistRoute';
+import MemberRoute from './MemberRoute';
 
 // Lazy Loaded Auth & Registration Pages
 const GymLogin = lazy(() => import('../pages/auth/GymLogin'));
@@ -25,6 +26,11 @@ const SuperAdminLayout = lazy(() => import('../layouts/superadmin/SuperAdminLayo
 const Dashboard = lazy(() => import('../pages/superadmin/Dashboard'));
 const ViewOwners = lazy(() => import('../pages/superadmin/ViewOwners'));
 const OwnerDetails = lazy(() => import('../pages/superadmin/OwnerDetails'));
+
+// Lazy Loaded Member Layout & Pages
+const MemberLayout = lazy(() => import('../layouts/member/MemberLayout'));
+const MemberDashboard = lazy(() => import('../pages/member/MemberDashboard'));
+const ChangePassword = lazy(() => import('../pages/member/ChangePassword'));
 
 const AppRoutes = () => {
   return (
@@ -72,6 +78,15 @@ const AppRoutes = () => {
             <Route path="/superadmin/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/superadmin/owners" element={<Navigate to="/admin/owners" replace />} />
             <Route path="/superadmin/owners/:id" element={<OwnerDetails />} />
+          </Route>
+        </Route>
+
+        {/* Member Protected Routes */}
+        <Route element={<MemberRoute />}>
+          <Route element={<MemberLayout />}>
+            <Route path="/member" element={<Navigate to="/member/dashboard" replace />} />
+            <Route path="/member/dashboard" element={<MemberDashboard />} />
+            <Route path="/member/change-password" element={<ChangePassword />} />
           </Route>
         </Route>
 

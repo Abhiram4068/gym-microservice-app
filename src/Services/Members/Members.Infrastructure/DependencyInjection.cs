@@ -1,4 +1,5 @@
 using GymPlatform.Messaging;
+using Members.Infrastructure.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +11,10 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddGymMessaging(configuration);
+        services.AddGymMessaging(configuration, x =>
+        {
+            x.AddGymEntityFrameworkOutbox<MembersDbContext>();
+        });
 
         return services;
     }
