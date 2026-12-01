@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using GymPlatform.Contracts.Events;
 using MassTransit;
 using Microsoft.Extensions.Logging;
+using Notifications.Application.Interfaces;
 
 namespace Notifications.Infrastructure.Messaging.Consumers;
 
@@ -10,27 +11,29 @@ namespace Notifications.Infrastructure.Messaging.Consumers;
 /// </summary>
 public sealed class MemberRegisteredNotificationConsumer : IConsumer<MemberRegisteredV1>
 {
+    private readonly IMemberNotificationService _notificationService;
     private readonly ILogger<MemberRegisteredNotificationConsumer> _logger;
 
-    public MemberRegisteredNotificationConsumer(ILogger<MemberRegisteredNotificationConsumer> logger)
+    public MemberRegisteredNotificationConsumer(
+        IMemberNotificationService notificationService,
+        ILogger<MemberRegisteredNotificationConsumer> logger)
     {
+        _notificationService = notificationService;
         _logger = logger;
     }
 
-    public Task Consume(ConsumeContext<MemberRegisteredV1> context)
+    public async Task Consume(ConsumeContext<MemberRegisteredV1> context)
     {
         var message = context.Message;
 
         _logger.LogInformation(
-            "Notifications received MemberRegisteredV1 (EventId: {EventId}): Member {MemberId} ({MemberCode}, {FullName}, {Email}, {PhoneNumber}) registered in Gym {GymId}",
+            "Notifications received MemberRegisteredV1 (EventId: {EventId}): Member {MemberId} ({MemberCode}, {FullName}) registered in Gym {GymId}",
             message.EventId,
             message.MemberId,
             message.MemberCode,
             message.FullName,
-            message.Email,
-            message.PhoneNumber,
             message.GymId);
 
-        return Task.CompletedTask;
+        await _notificationService.NotifyOwnerOnMemberRegisteredAsync(message, context.CancellationToken);
     }
 }
