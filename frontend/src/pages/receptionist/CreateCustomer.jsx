@@ -227,27 +227,6 @@ const CreateCustomer = () => {
         </div>
       </div>
 
-      {/* 3. Initials Avatar Preview */}
-      <div className="mb-8 flex items-center gap-4">
-        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#eff6ff] border-2 border-[#bfdbfe] text-[#116dff] flex items-center justify-center shadow-xs select-none">
-          {initials ? (
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight">{initials}</span>
-          ) : (
-            <svg className="w-9 h-9 text-[#93c5fd]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          )}
-        </div>
-        <div>
-          <p className="text-base font-bold text-[#0f172a] m-0">
-            {displayName || 'New Member'}
-          </p>
-          <p className="text-xs text-[#64748b] mt-0.5 m-0">
-            Member code is generated automatically on registration
-          </p>
-        </div>
-      </div>
-
       {/* 4. Member Information Form */}
       <div>
         <h2 className="text-lg font-bold text-[#0f172a] tracking-tight mb-5">
@@ -395,24 +374,6 @@ const CreateCustomer = () => {
               className={`${getInputClasses(!!errors.address)} resize-none`}
             />
           </FormField>
-
-          {/* Bottom Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => navigate('/receptionist/dashboard')}
-              className="px-5 py-2.5 text-sm font-semibold text-[#334155] bg-white border border-[#cbd5e1] rounded-lg hover:bg-slate-50 transition cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] rounded-lg transition shadow-sm inline-flex items-center gap-2 cursor-pointer border-none"
-            >
-              {isSubmitting ? 'Registering...' : 'Create customer'}
-            </button>
-          </div>
         </form>
       </div>
     </div>

@@ -168,4 +168,12 @@ public class UserRepository : IUserRepository
             .Include(u => u.Gym)
             .FirstOrDefaultAsync(u => (u.Id == id || (u.GymId.HasValue && u.GymId.Value == id)) && u.Role == UserRole.GymOwner, cancellationToken);
     }
+
+    public async Task<User?> GetGymOwnerByGymIdAsync(Guid gymId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .Include(u => u.Gym)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.GymId == gymId && u.Role == UserRole.GymOwner, cancellationToken);
+    }
 }
