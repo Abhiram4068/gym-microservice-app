@@ -29,5 +29,4 @@ public interface IUserRepository
         CancellationToken cancellationToken = default);
     Task<User?> GetGymOwnerByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<User?> GetGymOwnerByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default);
-    Task<User?> GetGymOwnerByGymIdAsync(Guid gymId, CancellationToken cancellationToken = default);
 }
