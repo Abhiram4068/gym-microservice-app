@@ -17,7 +17,7 @@ const GymOwnerRoute = () => {
   // Redirect other roles to their portal
   if (role === UserRole.SuperAdmin) return <Navigate to="/admin/dashboard" replace />;
   if (role === UserRole.Receptionist) return <Navigate to="/receptionist/dashboard" replace />;
-  if (role === UserRole.Trainer) return <Navigate to="/trainer/dashboard" replace />;
+  if (role === UserRole.Member) return <Navigate to="/member/dashboard" replace />;
 
   return <Navigate to="/login" replace />;
 };

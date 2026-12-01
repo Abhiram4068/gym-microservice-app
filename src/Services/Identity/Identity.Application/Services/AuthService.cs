@@ -20,6 +20,7 @@ public class AuthService : IAuthService
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IValidator<LoginRequestDto> _validator;
     private readonly IValidator<GymLoginRequestDto> _gymLoginValidator;
+    private readonly IValidator<ChangePasswordRequestDto> _changePasswordValidator;
     private readonly ILogger<AuthService> _logger;
 
     // Pre-computed dummy hash to run constant-time comparison when email is not found, preventing user enumeration timing attacks
@@ -32,6 +33,7 @@ public class AuthService : IAuthService
         IJwtTokenGenerator jwtTokenGenerator,
         IValidator<LoginRequestDto> validator,
         IValidator<GymLoginRequestDto> gymLoginValidator,
+        IValidator<ChangePasswordRequestDto> changePasswordValidator,
         ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
@@ -40,6 +42,7 @@ public class AuthService : IAuthService
         _jwtTokenGenerator = jwtTokenGenerator;
         _validator = validator;
         _gymLoginValidator = gymLoginValidator;
+        _changePasswordValidator = changePasswordValidator;
         _logger = logger;
     }
 
@@ -195,6 +198,46 @@ public class AuthService : IAuthService
             RefreshToken = rawNewRefreshToken,
             ExpiresIn = expiresIn
         }, "Token refreshed successfully.");
+    }
+
+    public async Task<ApiResponse<object?>> ChangePasswordAsync(
+        Guid userId,
+        ChangePasswordRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var validationResult = await _changePasswordValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors.ConvertAll(e => e.ErrorMessage);
+            return ApiResponse<object?>.ValidationFail("Validation failed.", errors);
+        }
+
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null)
+        {
+            return ApiResponse<object?>.NotFound("User not found.");
+        }
+
+        if (user.Status != UserStatus.Active)
+        {
+            return ApiResponse<object?>.Unauthorized(GetInactiveStatusMessage(user.Status));
+        }
+
+        if (!_passwordHasher.VerifyPassword(request.CurrentPassword, user.PasswordHash))
+        {
+            return ApiResponse<object?>.ValidationFail("Current password is incorrect.");
+        }
+
+        user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
+        user.MustChangePassword = false;
+        user.UpdatedAt = DateTime.UtcNow;
+        user.UpdatedBy = user.Id;
+
+        await _userRepository.UpdateAsync(user, cancellationToken);
+
+        _logger.LogInformation("Password changed successfully for User {UserId}.", user.Id);
+
+        return ApiResponse<object?>.Ok(null, "Password changed successfully.");
     }
 
     private ApiResponse<T>? VerifyCredentials<T>(User? user, string rawEmail, string password)

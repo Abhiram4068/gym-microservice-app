@@ -1,4 +1,5 @@
 using GymPlatform.Messaging;
+using Identity.Infrastructure.Data;
 using Identity.Infrastructure.Messaging.Consumers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services.AddGymMessaging(configuration, x =>
         {
             x.AddConsumer<MemberRegisteredConsumer>();
+            x.AddGymEntityFrameworkOutbox<IdentityDbContext>();
         });
 
         return services;

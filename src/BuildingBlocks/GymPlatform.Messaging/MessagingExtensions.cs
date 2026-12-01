@@ -2,6 +2,7 @@ using System;
 using System.Security.Authentication;
 using GymPlatform.Common.Messaging;
 using MassTransit;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,5 +74,23 @@ public static class MessagingExtensions
         services.AddScoped<IEventBus, MassTransitEventBus>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Configures MassTransit's EF Core Transactional Outbox and Inbox for SQL Server.
+    /// </summary>
+    public static void AddGymEntityFrameworkOutbox<TDbContext>(this IBusRegistrationConfigurator configurator)
+        where TDbContext : DbContext
+    {
+        configurator.AddEntityFrameworkOutbox<TDbContext>(o =>
+        {
+            o.UseSqlServer();
+            o.UseBusOutbox();
+        });
+
+        configurator.AddConfigureEndpointsCallback((context, _, cfg) =>
+        {
+            cfg.UseEntityFrameworkOutbox<TDbContext>(context);
+        });
     }
 }

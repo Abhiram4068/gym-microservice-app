@@ -135,7 +135,6 @@ public class MemberRepository : IMemberRepository
     public async Task<Member> AddAsync(Member member, CancellationToken cancellationToken = default)
     {
         await _context.Members.AddAsync(member, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
         return member;
     }
 }
