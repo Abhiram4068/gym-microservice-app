@@ -25,10 +25,6 @@ public class CreateMemberRequestValidator : AbstractValidator<CreateMemberReques
             .MaximumLength(20).WithMessage("Phone number must not exceed 20 characters.")
             .Matches(@"^[0-9+() -]{7,20}$").WithMessage("Please enter a valid phone number.");
 
-        RuleFor(x => x.ProfileImageUrl)
-            .MaximumLength(2048).WithMessage("Profile image URL must not exceed 2048 characters.")
-            .When(x => !string.IsNullOrWhiteSpace(x.ProfileImageUrl));
-
         RuleFor(x => x.Address)
             .MaximumLength(500).WithMessage("Address must not exceed 500 characters.")
             .When(x => !string.IsNullOrWhiteSpace(x.Address));

@@ -30,8 +30,6 @@ public class User
 
     public UserRole Role { get; set; }
 
-    public string? ProfileImageUrl { get; set; }
-
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public bool MustChangePassword { get; set; } = false;

@@ -12,5 +12,4 @@ public class UserDto
     public string? PhoneNumber { get; set; }
     public int Role { get; set; }
     public string RoleName { get; set; } = string.Empty;
-    public string? ProfileImageUrl { get; set; }
 }

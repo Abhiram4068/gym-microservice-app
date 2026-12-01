@@ -16,7 +16,6 @@ public record MemberDto
     public DateOnly? DateOfBirth { get; init; }
     public Gender? Gender { get; init; }
     public string? GenderName => Gender?.ToString();
-    public string? ProfileImageUrl { get; init; }
     public string? Address { get; init; }
     public string? EmergencyContactName { get; init; }
     public string? EmergencyContactPhone { get; init; }

@@ -12,7 +12,6 @@ public class GymOwnerDetailDto
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
-    public string? ProfileImageUrl { get; set; }
     public UserStatus Status { get; set; }
     public string StatusName { get; set; } = string.Empty;
     public bool MustChangePassword { get; set; }

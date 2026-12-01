@@ -42,10 +42,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role)
             .IsRequired();
 
-        builder.Property(u => u.ProfileImageUrl)
-            .IsRequired(false)
-            .HasMaxLength(500);
-
         builder.Property(u => u.Status)
             .IsRequired()
             .HasDefaultValue(UserStatus.Active);
