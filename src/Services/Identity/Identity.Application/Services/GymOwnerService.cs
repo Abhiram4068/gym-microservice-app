@@ -2,8 +2,10 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using GymPlatform.Common.Messaging;
 using GymPlatform.Common.Pagination;
 using GymPlatform.Common.Responses;
+using GymPlatform.Contracts.Events;
 using Identity.Application.DTOs.Request;
 using Identity.Application.DTOs.Response;
 using Identity.Application.Interfaces.Repositories;
@@ -17,11 +19,16 @@ namespace Identity.Application.Services;
 public class GymOwnerService : IGymOwnerService
 {
     private readonly IUserRepository _userRepository;
+    private readonly IEventBus _eventBus;
     private readonly ILogger<GymOwnerService> _logger;
 
-    public GymOwnerService(IUserRepository userRepository, ILogger<GymOwnerService> logger)
+    public GymOwnerService(
+        IUserRepository userRepository,
+        IEventBus eventBus,
+        ILogger<GymOwnerService> logger)
     {
         _userRepository = userRepository;
+        _eventBus = eventBus;
         _logger = logger;
     }
 
@@ -124,6 +131,20 @@ public class GymOwnerService : IGymOwnerService
         }
 
         await _userRepository.UpdateAsync(user, cancellationToken);
+
+        if (user.GymId.HasValue)
+        {
+            await _eventBus.PublishAsync(
+                new GymContactSyncedV1(
+                    EventId: Guid.NewGuid(),
+                    OccurredAtUtc: DateTimeOffset.UtcNow,
+                    GymId: user.GymId.Value,
+                    GymName: user.Gym?.Name ?? string.Empty,
+                    GymEmail: user.Gym?.Email ?? string.Empty,
+                    OwnerName: $"{user.FirstName} {user.LastName}".Trim(),
+                    OwnerEmail: user.Email),
+                cancellationToken);
+        }
 
         _logger.LogInformation("Gym owner {OwnerId} ({OwnerEmail}) and gym {GymId} successfully approved by admin",
             user.Id, user.Email, user.GymId);
