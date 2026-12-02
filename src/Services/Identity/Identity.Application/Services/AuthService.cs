@@ -98,10 +98,13 @@ public class AuthService : IAuthService
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var user = await _userRepository.GetByEmailWithGymAsync(normalizedEmail, cancellationToken);
 
-        if (user != null && user.Role == UserRole.SuperAdmin)
+        if (user != null && user.Role is not (UserRole.GymOwner or UserRole.Receptionist))
         {
-            _logger.LogWarning("SuperAdmin {Email} attempted gym portal login.", user.Email);
-            return ApiResponse<GymLoginResponseDto>.Unauthorized("Invalid account type for gym portal. Please use the Super Admin portal.");
+            _logger.LogWarning("User {Email} with unsupported role {Role} attempted gym portal login.", user.Email, user.Role);
+            return ApiResponse<GymLoginResponseDto>.Unauthorized(
+                user.Role == UserRole.SuperAdmin
+                    ? "Invalid account type for gym portal. Please use the Super Admin portal."
+                    : "This account does not have access to the gym portal.");
         }
 
         if (user != null && (!user.GymId.HasValue || user.Gym == null))
@@ -135,7 +138,6 @@ public class AuthService : IAuthService
                 PhoneNumber = user.PhoneNumber,
                 Role = (int)user.Role,
                 RoleName = user.Role.ToString(),
-                MemberId = user.MemberId,
                 MustChangePassword = user.MustChangePassword
             }
         }, "Login successful.");
@@ -171,9 +173,9 @@ public class AuthService : IAuthService
         }
 
         var user = storedToken.User;
-        if (user == null || user.Status != UserStatus.Active)
+        if (user == null || user.Status != UserStatus.Active || !Enum.IsDefined(user.Role))
         {
-            _logger.LogWarning("Refresh token rejected: User {UserId} is missing or not active.", storedToken.UserId);
+            _logger.LogWarning("Refresh token rejected: User {UserId} is missing, inactive, or has an unsupported role.", storedToken.UserId);
             return ApiResponse<RefreshTokenResponseDto>.Unauthorized("Account is not active. Please contact your administrator.");
         }
 

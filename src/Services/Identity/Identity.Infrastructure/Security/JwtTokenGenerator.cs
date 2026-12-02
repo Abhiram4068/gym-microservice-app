@@ -41,11 +41,6 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             claims.Add(new Claim("gymId", user.GymId.Value.ToString()));
         }
 
-        if (user.MemberId.HasValue)
-        {
-            claims.Add(new Claim("memberId", user.MemberId.Value.ToString()));
-        }
-
         var expires = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes);
 
         var tokenDescriptor = new SecurityTokenDescriptor
