@@ -138,6 +138,11 @@ public class MemberService : IMemberService
         Guid memberId,
         CancellationToken cancellationToken = default)
     {
+        if (gymId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Gym ID must be provided.");
+        }
+
         if (memberId == Guid.Empty)
         {
             return ApiResponse<MemberDto>.ValidationFail("A valid Member ID must be provided.");
@@ -150,6 +155,112 @@ public class MemberService : IMemberService
         }
 
         return ApiResponse<MemberDto>.Ok(MapToDto(member), "Member retrieved successfully.");
+    }
+
+    public async Task<ApiResponse<MemberDto>> ToggleMemberStatusAsync(
+        Guid gymId,
+        Guid receptionistId,
+        Guid memberId,
+        CancellationToken cancellationToken = default)
+    {
+        if (gymId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Gym ID must be provided.");
+        }
+
+        if (receptionistId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Receptionist ID must be provided.");
+        }
+
+        if (memberId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Member ID must be provided.");
+        }
+
+        var member = await _memberRepository.GetByIdAndGymIdForUpdateAsync(memberId, gymId, cancellationToken);
+        if (member == null)
+        {
+            return ApiResponse<MemberDto>.NotFound("Member not found.");
+        }
+
+        if (member.Status == MemberStatus.Deleted)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("Cannot change status of a deleted member.");
+        }
+
+        if (member.Status == MemberStatus.Suspended)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("Suspended member status cannot be toggled directly.");
+        }
+
+        member.Status = member.Status == MemberStatus.Active
+            ? MemberStatus.Inactive
+            : MemberStatus.Active;
+        member.UpdatedBy = receptionistId;
+        member.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Member {MemberId} ({MemberCode}) status changed to {Status} in Gym {GymId} by User {UserId}",
+            member.Id, member.MemberCode, member.Status, gymId, receptionistId);
+
+        return ApiResponse<MemberDto>.Ok(MapToDto(member), $"Member marked as {member.Status}.");
+    }
+
+    public async Task<ApiResponse<MemberDto>> DeleteMemberAsync(
+        Guid gymId,
+        Guid receptionistId,
+        Guid memberId,
+        CancellationToken cancellationToken = default)
+    {
+        if (gymId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Gym ID must be provided.");
+        }
+
+        if (receptionistId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Receptionist ID must be provided.");
+        }
+
+        if (memberId == Guid.Empty)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("A valid Member ID must be provided.");
+        }
+
+        var member = await _memberRepository.GetByIdAndGymIdForUpdateAsync(memberId, gymId, cancellationToken);
+        if (member == null)
+        {
+            return ApiResponse<MemberDto>.NotFound("Member not found.");
+        }
+
+        if (member.Status == MemberStatus.Deleted)
+        {
+            return ApiResponse<MemberDto>.Conflict("Member is already deleted.");
+        }
+
+        member.Status = MemberStatus.Deleted;
+        member.UpdatedBy = receptionistId;
+        member.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await _eventBus.PublishAsync(
+            new MemberDeletedV1(
+                EventId: Guid.NewGuid(),
+                OccurredAtUtc: DateTimeOffset.UtcNow,
+                GymId: member.GymId,
+                MemberId: member.Id,
+                Email: member.Email),
+            cancellationToken);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Member {MemberId} ({MemberCode}) soft-deleted (Status={Status}) in Gym {GymId} by User {UserId}",
+            member.Id, member.MemberCode, (int)member.Status, gymId, receptionistId);
+
+        return ApiResponse<MemberDto>.Ok(MapToDto(member), "Member deleted successfully.");
     }
 
     private async Task<string> GenerateUniqueMemberCodeAsync(Guid gymId, CancellationToken cancellationToken)

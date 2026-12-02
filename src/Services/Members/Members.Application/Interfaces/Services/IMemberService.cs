@@ -23,4 +23,16 @@ public interface IMemberService
         Guid gymId,
         Guid memberId,
         CancellationToken cancellationToken = default);
+
+    Task<ApiResponse<MemberDto>> ToggleMemberStatusAsync(
+        Guid gymId,
+        Guid receptionistId,
+        Guid memberId,
+        CancellationToken cancellationToken = default);
+
+    Task<ApiResponse<MemberDto>> DeleteMemberAsync(
+        Guid gymId,
+        Guid receptionistId,
+        Guid memberId,
+        CancellationToken cancellationToken = default);
 }
