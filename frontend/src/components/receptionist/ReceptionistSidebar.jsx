@@ -34,7 +34,7 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
     {
       to: '/receptionist/customers',
       end: true,
-      label: 'Member Directory',
+      label: 'All Members',
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -45,19 +45,9 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
 
   const operationsItems = [
     {
-      to: '/receptionist/checkins',
-      fallbackHash: '#checkins',
-      label: 'Check-In Log',
-      icon: (
-        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      )
-    },
-    {
-      to: '/receptionist/memberships',
-      fallbackHash: '#memberships',
-      label: 'Plans & Renewals',
+      to: '/receptionist/payments',
+      end: true,
+      label: 'All Payments',
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
@@ -65,12 +55,12 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
       )
     },
     {
-      to: '/receptionist/schedule',
-      fallbackHash: '#schedule',
-      label: 'Floor & Classes',
+      to: '/receptionist/payments/due',
+      end: true,
+      label: 'Due Payments',
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       )
     }
@@ -97,6 +87,9 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
           {/* Primary Front Desk Navigation */}
           <div>
             <nav className="space-y-0.5">
+                  <div className="px-4 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Operations
+            </div>
               {primaryItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -120,21 +113,19 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
             </nav>
           </div>
 
-          {/* Secondary Operations Navigation */}
+          {/* Billing & Payments Navigation */}
           <div>
             <div className="px-4 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Operations
+              Payments
             </div>
             <nav className="space-y-0.5">
               {operationsItems.map((item) => (
                 <NavLink
-                  key={item.label}
-                  to={`/receptionist/dashboard${item.fallbackHash}`}
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
                   onClick={onCloseMobile}
-                  className={() => {
-                    const isHashActive = location.hash === item.fallbackHash;
-                    return navItemClass({ isActive: isHashActive });
-                  }}
+                  className={navItemClass}
                   title={item.label}
                 >
                   {item.icon}

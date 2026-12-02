@@ -131,18 +131,7 @@ const ReceptionistDashboard = () => {
   return (
     <div className="max-w-[1440px] mx-auto pb-4 space-y-4 text-slate-900 no-scrollbar">
       {/* 1. Top Front-Office Command Header */}
-      <div className="px-5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-            Front Desk Operations
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {user?.gymName || 'Gym Front Desk'} &middot; Shift:{' '}
-            <span className="font-medium text-slate-700">{user?.firstName || 'Receptionist'}</span>{' '}
-            &middot; {formattedDate} ({formattedClock})
-          </p>
-        </div>
-      </div>
+
 
       {/* 2. Unified Operational Telemetry Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4">
@@ -294,14 +283,14 @@ const ReceptionistDashboard = () => {
                       {/* Member Info */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#116dff] font-bold text-[11px] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 text-[#116dff] font-bold text-[11px] flex items-center justify-center shrink-0">
                             {initials}
                           </div>
                           <div>
                             <div className="font-semibold text-slate-900 leading-tight">
                               {fullName}
                             </div>
-                            <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                            <div className="text-[11px] text-slate-500 mt-0.5">
                               {member.memberCode}
                             </div>
                           </div>
@@ -346,9 +335,9 @@ const ReceptionistDashboard = () => {
                             Active
                           </span>
                         ) : member.status === 1 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            Pending
+                            Not yet logged in
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
