@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../../api/auth';
-import { getUserData } from '../../utils/tokenStorage';
+import { getUserData, getUserRole, UserRole } from '../../utils/tokenStorage';
+
+const getDashboardPath = (role) => {
+  if (role === UserRole.GymOwner) return '/owner/dashboard';
+  if (role === UserRole.Receptionist) return '/receptionist/dashboard';
+  if (role === UserRole.SuperAdmin) return '/admin/dashboard';
+  return '/login';
+};
 
 const ChangePassword = () => {
   const navigate = useNavigate();
@@ -43,7 +50,8 @@ const ChangePassword = () => {
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
-        setTimeout(() => navigate('/member/dashboard', { replace: true }), 800);
+        const target = getDashboardPath(getUserRole());
+        setTimeout(() => navigate(target, { replace: true }), 800);
       } else {
         setError(result.message || 'Unable to change password.');
       }

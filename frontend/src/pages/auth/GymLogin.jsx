@@ -39,14 +39,15 @@ const GymLogin = () => {
   useEffect(() => {
     if (isAuthenticated()) {
       const role = getUserRole();
+      const user = getUserData();
       if (role === UserRole.GymOwner) {
-        navigate("/owner/dashboard", { replace: true });
-      } else if (role === UserRole.Receptionist) {
-        navigate("/receptionist/dashboard", { replace: true });
-      } else if (role === UserRole.Member) {
-        const user = getUserData();
         navigate(
-          user?.mustChangePassword ? "/member/change-password" : "/member/dashboard",
+          user?.mustChangePassword ? "/owner/change-password" : "/owner/dashboard",
+          { replace: true }
+        );
+      } else if (role === UserRole.Receptionist) {
+        navigate(
+          user?.mustChangePassword ? "/receptionist/change-password" : "/receptionist/dashboard",
           { replace: true }
         );
       }
@@ -73,21 +74,20 @@ const GymLogin = () => {
         }
 
         const roleNum = getUserRole();
+        const mustChange = Boolean(result.data?.user?.mustChangePassword);
 
         if (roleNum === UserRole.GymOwner) {
-          const redirectTo =
-            location.state?.from?.pathname || "/owner/dashboard";
+          const redirectTo = mustChange
+            ? "/owner/change-password"
+            : location.state?.from?.pathname || "/owner/dashboard";
           navigate(redirectTo, { replace: true });
         } else if (roleNum === UserRole.Receptionist) {
-          navigate("/receptionist/dashboard", { replace: true });
-        } else if (roleNum === UserRole.Member) {
-          const mustChange = result.data?.user?.mustChangePassword;
           navigate(
-            mustChange ? "/member/change-password" : "/member/dashboard",
+            mustChange ? "/receptionist/change-password" : "/receptionist/dashboard",
             { replace: true }
           );
         } else {
-          navigate("/owner/dashboard", { replace: true });
+          setError("This account does not have access to the gym staff portal.");
         }
       } else {
         const errMsg =

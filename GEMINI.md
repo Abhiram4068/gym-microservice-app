@@ -65,8 +65,8 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
 - **`GymPlatform.Messaging`**: `MessagingExtensions` (`AddGymMessaging`, `AddGymEntityFrameworkOutbox<TDbContext>`) and `MassTransitEventBus`.
 - **`GymPlatform.Gateway`**: Configured `Yarp.ReverseProxy` (`http://localhost:5037`) routing `/api/auth/*` & `/api/user/*` -> `Identity.Api` (`5256`) and `/api/members/*` -> `Members.Api` (`5295`), with `AllowFrontend` CORS, `X-Correlation-ID` forwarding, and `/health`.
 - **`Identity` Service** (Clean Architecture, SQL Server):
-  - **Domain**: `Gym`, `User` (has legacy nullable `MemberId`), `RefreshToken`, `UserRole`, `UserStatus`.
-  - **Infrastructure**: `IdentityDbContext` (with Outbox/Inbox tables), migrations (`InitialIdentityCreate`, `AddGym`, `EditGymUsers`, `AddMemberTable`, `AddMemberEmail`, `MemberTable`, `RemoveMemberFromIdentity`, `AddMemberIdToUser`, `AddMassTransitOutbox`, `RemoveProfileImageUrl`), `DbInitializer`, `JwtTokenGenerator`, `PasswordHasher`, repositories (`GymRepository`, `UserRepository`, `RefreshTokenRepository`), and legacy `MemberRegisteredConsumer` *(to be removed — see §3)*.
+  - **Domain**: `Gym`, `User`, `RefreshToken`, `UserRole` (`SuperAdmin`, `GymOwner`, `Receptionist`), `UserStatus`.
+  - **Infrastructure**: `IdentityDbContext` (with Outbox/Inbox tables), migrations (`InitialIdentityCreate`, `AddGym`, `EditGymUsers`, `AddMemberTable`, `AddMemberEmail`, `MemberTable`, `RemoveMemberFromIdentity`, `AddMemberIdToUser`, `AddMassTransitOutbox`, `RemoveProfileImageUrl`, `RemoveMemberIdFromUser`), `DbInitializer`, `JwtTokenGenerator`, `PasswordHasher`, repositories (`GymRepository`, `UserRepository`, `RefreshTokenRepository`).
   - **Application & API**: `AuthController` (`/api/auth`: `admin-login`, `gym-login`, `refresh`, `change-password`), `UserController` (`/api/user`: `gym-register`, SuperAdmin `gymowners` list/detail/approve/reject publishing `GymContactSyncedV1`, GymOwner `receptionist` CRUD/status/soft-delete).
 - **`Members` Service** (Clean Architecture, SQL Server + EF Core Outbox):
   - **Domain**: `Member` (`MemberCode`, `Email`, `PhoneNumber`, `EmergencyContact*`, `JoiningDate`, `MemberStatus`, `DeletedAt`), `Gender`, `MemberStatus`.
@@ -80,11 +80,10 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
   - **SuperAdmin**: `Dashboard`, `ViewOwners`, `OwnerDetails`.
   - **GymOwner**: `GymOwnerDashboard` (currently contains `SAMPLE_EXPIRING_MEMBERSHIPS` and `SAMPLE_PLAN_REVENUE` placeholders), `ManageReceptionists`, `AddReceptionist`, `ViewReceptionistModal`, `GymOwnerRegister`.
   - **Receptionist**: `ReceptionistDashboard`, `CreateCustomer`.
-  - **Legacy Member Portal** *(to be removed/relocated — see §3)*: `MemberLayout.jsx`, `MemberDashboard.jsx`, `ChangePassword.jsx`, `MemberRoute.jsx`.
+  - **Staff Password Management**: `frontend/src/pages/auth/ChangePassword.jsx` wired at `/owner/change-password` and `/receptionist/change-password`.
 
 ### Not Yet Implemented
-- **Codebase Cleanup (§3)**: Removal of legacy Member Login / Member Portal scaffolding in `Identity` and `frontend/`.
-- **`Identity` Settings**: Gym profile/settings (`TimeZoneId`, `CurrencyCode`, notification preferences).
+- **`Identity` Settings**: Gym profile/settings (`TimeZoneId`, `CurrencyCode`, notification preferences) and `UserController.RejectGymOwner` error mapping cleanup (`FromResult(result)`).
 - **`GymPlatform.Gateway`**: Rate limiting on auth/webhook endpoints, routes for `Billing` (`/api/billing/*`, `/api/webhooks/*`) and `Reporting` (`/api/reports/*`).
 - **`GymPlatform.Contracts`**: `PaymentLinkCreatedV1`, `PaymentCapturedV1`, `MembershipExpiringSoonV1`, `MembershipExpiredV1`, `DailyOwnerReportV1`.
 - **`Billing` Service**: Currently empty template (`Class1.cs` / `WeatherForecast` `Program.cs`).
@@ -95,35 +94,26 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
 
 ---
 
-## 3. Required Fixes on Existing Codebase (Remove Member Login & Align Architecture)
+## 3. Codebase Cleanup Status (Member Login Removal & Architecture Alignment)
 
-Before or alongside building `Billing`, execute the following targeted fixes so the existing codebase cleanly reflects **no member login / no member portal**:
-
-### 3.1 `Identity` Service Fixes (Code-Only Removal; Keep `User.MemberId` DB Column Dormant)
-> Keeping the nullable `User.MemberId` SQL column dormant avoids destructive `DROP COLUMN` migrations across team databases while eliminating all runtime member-login behavior.
-
-- [ ] **Remove `Identity`'s member-provisioning consumer**:
-  - Delete `src/Services/Identity/Identity.Infrastructure/Messaging/Consumers/MemberRegisteredConsumer.cs`.
-  - Remove `x.AddConsumer<MemberRegisteredConsumer>();` from `src/Services/Identity/Identity.Infrastructure/DependencyInjection.cs`.
-  - *(Do **NOT** remove `Notifications`'s `MemberRegisteredNotificationConsumer` — it is required for owner registration emails and member welcome SMS.)*
-- [ ] **Block `UserRole.Member` login & strip `MemberId` mapping**:
-  - In `Identity.Application/Services/AuthService.cs` (`GymLoginAsync`): reject any user with `UserRole.Member` (`ApiResponse<GymLoginResponseDto>.Unauthorized(...)`), and stop mapping `MemberId` onto `GymUserDto`.
-  - Remove `MemberId` from `Identity.Application/DTOs/Auth/GymUserDto.cs` and remove the `memberId` claim emission from `Identity.Infrastructure/Security/JwtTokenGenerator.cs`.
-  - Remove `ExistsByMemberIdAsync` from `IUserRepository` and `UserRepository`.
-  - Keep `ChangePasswordAsync` (`POST /api/auth/change-password`) and `User.MustChangePassword` intact — they are still used by Receptionists (`UserService.CreateReceptionistAsync` sets `MustChangePassword = true`).
-  - Mark `UserRole.Member` and `User.MemberId` as deprecated/unused in code comments (and optionally clean up any existing `Role = 4` test rows locally).
+### 3.1 `Identity` Service Fixes (Completed for Member Login & `User.MemberId` Removal)
+- [x] **Removed `Identity`'s member-provisioning consumer**:
+  - Deleted `src/Services/Identity/Identity.Infrastructure/Messaging/Consumers/MemberRegisteredConsumer.cs` and removed its registration from `Identity.Infrastructure/DependencyInjection.cs`.
+  - *(Kept `Notifications`'s `MemberRegisteredNotificationConsumer` intact for owner registration emails and member welcome SMS.)*
+- [x] **Removed `UserRole.Member`, `User.MemberId`, and `memberId` claim**:
+  - Removed `User.MemberId` from `Identity.Domain/Entities/User.cs`, `UserConfiguration.cs`, `GymUserDto.cs`, `JwtTokenGenerator.cs`, `IUserRepository`, and `UserRepository`.
+  - Removed `UserRole.Member` from `Identity.Domain/Enums/UserRole.cs` and enforced `GymOwner`/`Receptionist` role checks in `AuthService.GymLoginAsync` (plus valid-enum checks in `RefreshTokenAsync`).
+  - Added migration `20261202102143_RemoveMemberIdFromUser` to delete legacy `Role = 4` rows, drop `IX_Users_MemberId`, and drop `MemberId` from `dbo.Users`.
+  - Kept `ChangePasswordAsync` (`POST /api/auth/change-password`) and `User.MustChangePassword` intact for staff (`GymOwner` / `Receptionist`).
 - [ ] **Remove string-based error matching in `UserController`**:
   - Replace `result.Message.Contains("not found")` in `UserController.RejectGymOwner` with `FromResult(result)` (consistent with `ApiControllerBase`).
 
-### 3.2 `frontend/` Fixes (Remove Member Portal & Relocate Staff `ChangePassword`)
-- [ ] **Relocate `ChangePassword.jsx` for Staff (`GymOwner` / `Receptionist`)**:
-  - Move `frontend/src/pages/member/ChangePassword.jsx` to `frontend/src/pages/auth/ChangePassword.jsx` (or a shared staff route inside `GymOwnerLayout` / `ReceptionistLayout`).
-  - Fix its post-success redirect (currently hardcoded to `/member/dashboard`) to route to `/owner/dashboard` or `/receptionist/dashboard` based on `getUserRole()`.
-  - Wire forced `mustChangePassword` redirect in `GymLogin.jsx` (and route guards) for `Receptionist` / `GymOwner` accounts.
-- [ ] **Delete Member Portal files & routes**:
-  - Delete `frontend/src/layouts/member/MemberLayout.jsx`, `frontend/src/pages/member/MemberDashboard.jsx`, and `frontend/src/routes/MemberRoute.jsx`.
-  - Remove `MemberRoute`, `MemberLayout`, `MemberDashboard`, and `/member/*` routes from `frontend/src/routes/AppRoutes.jsx`.
-  - Remove `UserRole.Member` checks/redirects from `GymLogin.jsx`, `SuperAdminRoute.jsx`, `GymOwnerRoute.jsx`, `ReceptionistRoute.jsx`, `tokenStorage.js`, and `types/entities.js`.
+### 3.2 `frontend/` Fixes (Completed for Member Portal Removal)
+- [x] **Relocated `ChangePassword.jsx` for Staff (`GymOwner` / `Receptionist`)**:
+  - Moved to `frontend/src/pages/auth/ChangePassword.jsx` and wired `/owner/change-password` and `/receptionist/change-password` in `AppRoutes.jsx`, `GymLogin.jsx`, `GymOwnerRoute.jsx`, and `ReceptionistRoute.jsx`.
+- [x] **Deleted Member Portal files & role checks**:
+  - Deleted `MemberLayout.jsx`, `MemberDashboard.jsx`, `MemberRoute.jsx`, and `pages/member/ChangePassword.jsx`.
+  - Removed `UserRole.Member` checks/redirects from `AppRoutes.jsx`, `GymLogin.jsx`, `SuperAdminRoute.jsx`, `GymOwnerRoute.jsx`, `ReceptionistRoute.jsx`, `tokenStorage.js`, and `types/entities.js`.
 - [ ] **Remove hardcoded Billing placeholders once `Billing` / `Reporting` are ready**:
   - Replace `SAMPLE_EXPIRING_MEMBERSHIPS` and `SAMPLE_PLAN_REVENUE` in `frontend/src/pages/gymowner/GymOwnerDashboard.jsx` with live API data.
 
@@ -173,8 +163,8 @@ All new code and refactors must adhere to these non-negotiable standards:
 
 ## 5. Revised Phased Implementation Plan
 
-### Phase 1 — Member-Login Cleanup, Foundation Hardening & Gym Settings
-- [ ] **Execute §3 Cleanup Fixes**: Remove `Identity`'s `MemberRegisteredConsumer`, block `UserRole.Member` logins, delete `/member/*` portal files, and relocate `ChangePassword.jsx` for staff (`GymOwner` / `Receptionist`).
+### Phase 1 — Foundation Hardening & Gym Settings
+- [x] **Execute Member-Login Cleanup (§3)**: Removed `Identity`'s `MemberRegisteredConsumer`, `User.MemberId` (+ migration `RemoveMemberIdFromUser`), `UserRole.Member`, and `/member/*` portal files; relocated `ChangePassword.jsx` for staff.
 - [ ] **Shared Infra (`GymPlatform.Common`)**: Add global `ProblemDetails` exception handler, `X-Correlation-ID` propagation middleware, and shared `ApiControllerBase` `ErrorType` mapping.
 - [ ] **Identity Enhancements**: Add `Gym` profile & settings (`TimeZoneId` defaulting to `"Asia/Kolkata"`, `CurrencyCode` defaulting to `"INR"`, notification preferences, `GET/PUT` gym profile endpoints).
 - [ ] **Gateway Hardening**: Add rate limiting on `/api/auth/*` and `/api/webhooks/*`.
