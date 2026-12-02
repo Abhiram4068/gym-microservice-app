@@ -35,5 +35,6 @@ public sealed class MemberRegisteredNotificationConsumer : IConsumer<MemberRegis
             message.GymId);
 
         await _notificationService.NotifyOwnerOnMemberRegisteredAsync(message, context.CancellationToken);
+        await _notificationService.NotifyMemberOnRegisteredAsync(message, context.CancellationToken);
     }
 }

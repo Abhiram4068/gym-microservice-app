@@ -130,18 +130,20 @@ public class GymRegistrationService : IGymRegistrationService
         {
             await _gymRepository.AddAsync(gym, ct);
             await _userRepository.AddAsync(ownerUser, ct);
-        }, cancellationToken);
 
-        await _eventBus.PublishAsync(
-            new GymContactSyncedV1(
-                EventId: Guid.NewGuid(),
-                OccurredAtUtc: DateTimeOffset.UtcNow,
-                GymId: gym.Id,
-                GymName: gym.Name,
-                GymEmail: gym.Email,
-                OwnerName: $"{ownerUser.FirstName} {ownerUser.LastName}".Trim(),
-                OwnerEmail: ownerUser.Email),
-            cancellationToken);
+            await _eventBus.PublishAsync(
+                new GymContactSyncedV1(
+                    EventId: Guid.NewGuid(),
+                    OccurredAtUtc: DateTimeOffset.UtcNow,
+                    GymId: gym.Id,
+                    GymName: gym.Name,
+                    GymEmail: gym.Email,
+                    OwnerName: $"{ownerUser.FirstName} {ownerUser.LastName}".Trim(),
+                    OwnerEmail: ownerUser.Email),
+                ct);
+
+            await _unitOfWork.SaveChangesAsync(ct);
+        }, cancellationToken);
 
         _logger.LogInformation("Successfully registered Gym {GymName} ({GymId}) with Owner {OwnerEmail} ({OwnerId}) in Pending state",
             gym.Name, gym.Id, ownerUser.Email, ownerUser.Id);

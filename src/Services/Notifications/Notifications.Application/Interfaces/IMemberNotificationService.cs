@@ -9,4 +9,8 @@ public interface IMemberNotificationService
     Task NotifyOwnerOnMemberRegisteredAsync(
         MemberRegisteredV1 message,
         CancellationToken cancellationToken = default);
+
+    Task NotifyMemberOnRegisteredAsync(
+        MemberRegisteredV1 message,
+        CancellationToken cancellationToken = default);
 }

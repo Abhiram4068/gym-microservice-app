@@ -106,4 +106,59 @@ public class MemberNotificationService : IMemberNotificationService
                 message.PhoneNumber, message.MemberId, message.MemberCode);
         }
     }
+
+    public async Task NotifyMemberOnRegisteredAsync(
+        MemberRegisteredV1 message,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(message.Email))
+        {
+            _logger.LogWarning(
+                "No email address provided for Member {MemberId} ({MemberCode}). Skipping member email notification.",
+                message.MemberId, message.MemberCode);
+            return;
+        }
+
+        var gymContact = await _gymContactRepository.GetByGymIdAsync(message.GymId, cancellationToken);
+        var gymName = gymContact?.GymName ?? "GymFlow";
+
+        var safeGymName = WebUtility.HtmlEncode(gymName);
+        var safeMemberName = WebUtility.HtmlEncode(message.FullName);
+        var safeMemberCode = WebUtility.HtmlEncode(message.MemberCode);
+        var paymentLink = $"http://localhost:5173/member/payments?memberId={message.MemberId}&code={Uri.EscapeDataString(message.MemberCode)}";
+        var safePaymentLink = WebUtility.HtmlEncode(paymentLink);
+
+        var subject = $"Complete Your Registration at {gymName} — Pending Payment";
+        var htmlBody = $"""
+            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a;">
+                <h2>Welcome to {safeGymName}!</h2>
+                <p>Hi {safeMemberName},</p>
+                <p>Your member profile has been created (Member ID: <strong>{safeMemberCode}</strong>).</p>
+                <p>You have a <strong>pending payment</strong> required to complete your registration and activate your membership.</p>
+                <p style="margin: 20px 0;">
+                    <a href="{safePaymentLink}" style="display: inline-block; padding: 10px 18px; background-color: #116dff; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                        Complete Pending Payment
+                    </a>
+                </p>
+                <p style="font-size: 12px; color: #475569;">Or copy this link into your browser: {safePaymentLink}</p>
+                <p style="color: #64748b; font-size: 12px;">GymFlow Automated Notifications</p>
+            </div>
+            """;
+
+        try
+        {
+            await _emailSender.SendEmailAsync(message.Email, subject, htmlBody, cancellationToken);
+
+            _logger.LogInformation(
+                "Member registration & payment email processed for {MemberEmail} (Member {MemberId}, {MemberCode}).",
+                message.Email, message.MemberId, message.MemberCode);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Failed to send registration & payment email to {MemberEmail} for Member {MemberId} ({MemberCode}).",
+                message.Email, message.MemberId, message.MemberCode);
+        }
+    }
 }

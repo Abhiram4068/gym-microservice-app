@@ -130,8 +130,6 @@ public class GymOwnerService : IGymOwnerService
             user.Gym.UpdatedAt = DateTime.UtcNow;
         }
 
-        await _userRepository.UpdateAsync(user, cancellationToken);
-
         if (user.GymId.HasValue)
         {
             await _eventBus.PublishAsync(
@@ -145,6 +143,8 @@ public class GymOwnerService : IGymOwnerService
                     OwnerEmail: user.Email),
                 cancellationToken);
         }
+
+        await _userRepository.UpdateAsync(user, cancellationToken);
 
         _logger.LogInformation("Gym owner {OwnerId} ({OwnerEmail}) and gym {GymId} successfully approved by admin",
             user.Id, user.Email, user.GymId);
