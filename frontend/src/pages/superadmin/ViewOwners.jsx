@@ -24,6 +24,7 @@ const ViewOwners = () => {
   const [owners, setOwners] = useState([]);
   const [currentFilter, setCurrentFilter] = useState('All');
   const [tableSearch, setTableSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (globalSearch || '').trim());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -91,20 +92,28 @@ const ViewOwners = () => {
     };
   };
 
+  useEffect(() => {
+    const nextSearch = (tableSearch || globalSearch || '').trim();
+    const timer = setTimeout(() => {
+      setDebouncedSearch(nextSearch);
+      setPagination((prev) => (prev.pageNumber === 1 ? prev : { ...prev, pageNumber: 1 }));
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [tableSearch, globalSearch]);
+
   const fetchGymOwners = useCallback(async () => {
     setIsLoading(true);
     setError('');
 
     try {
-      const activeSearch = (tableSearch || globalSearch || '').trim();
-
       let statusParam = null;
       if (currentFilter === 'Pending') statusParam = UserStatus.Pending;
       else if (currentFilter === 'Approved') statusParam = UserStatus.Active;
       else if (currentFilter === 'Rejected') statusParam = UserStatus.Rejected;
 
       const res = await userApi.getGymOwners({
-        search: activeSearch || undefined,
+        search: debouncedSearch || undefined,
         status: statusParam !== null ? statusParam : undefined,
         sortBy: 'CreatedAt',
         sortOrder: 'desc',
@@ -134,7 +143,7 @@ const ViewOwners = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentFilter, globalSearch, tableSearch, pagination.pageNumber, pagination.pageSize]);
+  }, [currentFilter, debouncedSearch, pagination.pageNumber, pagination.pageSize]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -373,39 +382,6 @@ const ViewOwners = () => {
       {/* 3. Action Ribbon Bar */}
       <div className="flex items-center justify-between flex-wrap gap-3 px-4 sm:px-4.5 py-2.5 bg-[#fafbfc] border-b border-[#eaecf0]">
         <div className="flex items-center flex-wrap gap-2">
-
-          <button
-            onClick={batchApproveSelected}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#d0d5dd] hover:border-slate-400 hover:bg-slate-50 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-[#475467] transition"
-          >
-            <svg className="w-3.5 h-3.5 text-[#12b76a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            <span>Approve</span>
-          </button>
-
-          <button
-            onClick={batchRejectSelected}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#d0d5dd] hover:border-slate-400 hover:bg-slate-50 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-[#475467] transition"
-          >
-            <svg className="w-3.5 h-3.5 text-[#f04438]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-            <span>Reject</span>
-          </button>
-
-          <button
-            onClick={sendBatchEmail}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#d0d5dd] hover:border-slate-400 hover:bg-slate-50 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-[#475467] transition"
-          >
-            <svg className="w-3.5 h-3.5 text-[#667085]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-              <polyline points="22,6 12,13 2,6" />
-            </svg>
-            <span>Send Email</span>
-          </button>
-
           <button
             onClick={exportSelected}
             className="inline-flex items-center gap-1.5 bg-white border border-[#d0d5dd] hover:border-slate-400 hover:bg-slate-50 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-[#475467] transition"
@@ -565,36 +541,23 @@ const ViewOwners = () => {
                       </div>
                     </td>
                     <td className="px-3 py-2">
-                      {owner.status === 'Approved' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#edf3ec] text-[#1c3829]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#448361]"></span>
-                          <span>Approved</span>
-                        </span>
-                      )}
-                      {owner.status === 'Pending' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#fbf3db] text-[#402c1b]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#d9730d]"></span>
-                          <span>Pending</span>
-                        </span>
-                      )}
-                      {owner.status === 'Rejected' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#fbe4e4] text-[#491b19]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#d44c47]"></span>
-                          <span>Rejected</span>
-                        </span>
-                      )}
-                      {owner.status === 'Inactive' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#ebeced] text-[#37352f]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#787774]"></span>
-                          <span>Inactive</span>
-                        </span>
-                      )}
-                      {owner.status === 'Deleted' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium bg-[#eae4f8] text-[#412d56]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#9065b0]"></span>
-                          <span>Deleted</span>
-                        </span>
-                      )}
+                      {(() => {
+                        const pillStyles = {
+                          Approved: 'bg-green-600 text-white',
+                          Pending: 'bg-amber-500 text-white',
+                          Rejected: 'bg-red-600 text-white',
+                          Inactive: 'bg-gray-600 text-white',
+                          Deleted: 'bg-purple-700 text-white',
+                        };
+                        const style = pillStyles[owner.status];
+                        if (!style) return null;
+                        return (
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${style}`}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
+                            <span>{owner.status}</span>
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-2 text-right pr-5">
                       <div className="inline-flex items-center gap-3">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import gymLoginBg from "../../assets/gym-login-bg.jpg";
 import { authApi } from "../../api/auth";
 import {
   getUserData,
@@ -14,17 +15,27 @@ const GymLogin = () => {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberEmail, setRememberEmail] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const [notificationDismissed, setNotificationDismissed] = useState(false);
 
-  const isSessionExpired = new URLSearchParams(location.search).get("expired") === "true";
-  const notification = !notificationDismissed && isSessionExpired
-    ? "Your session has expired. Please log in again."
-    : "";
+  const isSessionExpired =
+    new URLSearchParams(location.search).get("expired") === "true";
+  const notification =
+    !notificationDismissed && isSessionExpired
+      ? "Your session timed out. Sign in again to continue."
+      : "";
 
-  // Redirect if already logged in as gym owner/staff/member
+  useEffect(() => {
+    const savedEmail = localStorage.getItem("gym_portal_last_email");
+    if (savedEmail) {
+      setEmail(savedEmail);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated()) {
       const role = getUserRole();
@@ -34,7 +45,10 @@ const GymLogin = () => {
         navigate("/receptionist/dashboard", { replace: true });
       } else if (role === UserRole.Member) {
         const user = getUserData();
-        navigate(user?.mustChangePassword ? "/member/change-password" : "/member/dashboard", { replace: true });
+        navigate(
+          user?.mustChangePassword ? "/member/change-password" : "/member/dashboard",
+          { replace: true }
+        );
       }
     }
   }, [navigate]);
@@ -46,25 +60,39 @@ const GymLogin = () => {
     setNotificationDismissed(true);
     setIsLoading(true);
 
+    const trimmedEmail = email.trim();
+
     try {
-      const result = await authApi.gymLogin(email.trim(), password);
+      const result = await authApi.gymLogin(trimmedEmail, password);
 
       if (result.success) {
+        if (rememberEmail) {
+          localStorage.setItem("gym_portal_last_email", trimmedEmail);
+        } else {
+          localStorage.removeItem("gym_portal_last_email");
+        }
+
         const roleNum = getUserRole();
 
         if (roleNum === UserRole.GymOwner) {
-          const redirectTo = location.state?.from?.pathname || "/owner/dashboard";
+          const redirectTo =
+            location.state?.from?.pathname || "/owner/dashboard";
           navigate(redirectTo, { replace: true });
         } else if (roleNum === UserRole.Receptionist) {
           navigate("/receptionist/dashboard", { replace: true });
         } else if (roleNum === UserRole.Member) {
           const mustChange = result.data?.user?.mustChangePassword;
-          navigate(mustChange ? "/member/change-password" : "/member/dashboard", { replace: true });
+          navigate(
+            mustChange ? "/member/change-password" : "/member/dashboard",
+            { replace: true }
+          );
         } else {
           navigate("/owner/dashboard", { replace: true });
         }
       } else {
-        const errMsg = result.message || "Failed to sign in. Please verify your credentials.";
+        const errMsg =
+          result.message ||
+          "Unable to sign in. Check your email and password and try again.";
         setError(errMsg);
         if (errMsg.toLowerCase().includes("pending")) {
           setIsPendingApproval(true);
@@ -72,7 +100,7 @@ const GymLogin = () => {
       }
     } catch (err) {
       setError(
-        err.message || "An unexpected error occurred. Please try again.",
+        err.message || "Network or server error. Please try again in a moment."
       );
     } finally {
       setIsLoading(false);
@@ -80,171 +108,186 @@ const GymLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#eaf2fd] via-[#f3f7fd] to-[#ffffff] flex flex-col items-center justify-center p-4 sm:p-6 font-sans antialiased text-[#101828]">
-      <div className="w-full max-w-[420px] bg-white border border-[#dce4f0] rounded-2xl p-8 sm:p-9 shadow-xl shadow-slate-200/60">
-        {/* Brand Header */}
-        <div className="text-center mb-7">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600 text-white mb-3 shadow-lg shadow-blue-500/25">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0f172a]">
-            Gym Portal Login
-          </h1>
-          <p className="text-[13px] text-[#64748b] mt-1 font-medium">
-            Sign in to manage your gym operations
-          </p>
+    <div className="min-h-screen bg-stone-100 text-zinc-900 flex flex-col lg:flex-row">
+      {/* Left Column: Sign-in Form */}
+      <div className="flex-1 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 bg-white border-b lg:border-b-0 lg:border-r border-zinc-200">
+        <div className="flex items-center justify-between">
+          
         </div>
 
-        {/* Notifications */}
-        {notification && (
-          <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex items-center gap-2">
-            <svg
-              className="w-4 h-4 shrink-0 text-amber-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-              />
-            </svg>
-            <span>{notification}</span>
-          </div>
-        )}
-
-        {/* Pending Approval Notice */}
-        {isPendingApproval ? (
-          <div className="mb-5 p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl space-y-2">
-            <div className="flex items-center gap-2 font-semibold text-xs text-amber-800">
-              <span className="text-sm">⏳</span>
-              <span>Account Pending Approval</span>
-            </div>
-            <p className="text-[12px] leading-relaxed text-amber-700">
-              Your gym registration has been submitted and is currently awaiting SuperAdmin review. Once approved, you will be able to access your dashboard.
+        <div className="w-full max-w-sm mx-auto my-12">
+          <div className="mb-7">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+              Sign in
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Use your assigned account for owner management, front desk check-ins,
+              or member access.
             </p>
           </div>
-        ) : error ? (
-          /* General Error Alert */
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2.5">
-            <svg
-              className="w-4 h-4 shrink-0 text-red-500 mt-0.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <circle cx="12" cy="12" r="10" strokeWidth="2" />
-              <line x1="12" y1="8" x2="12" y2="12" strokeWidth="2" />
-              <line x1="12" y1="16" x2="12.01" y2="16" strokeWidth="2" />
-            </svg>
-            <span className="leading-tight">{error}</span>
-          </div>
-        ) : null}
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="gym-email"
-              className="block text-[12.5px] font-semibold text-[#1e293b] mb-1.5"
+          {notification && (
+            <div
+              role="status"
+              className="mb-5 rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start justify-between gap-2"
             >
-              Email Address
-            </label>
-            <input
-              type="email"
-              id="gym-email"
-              name="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="owner@yourgym.com"
-              required
-              disabled={isLoading}
-              className="w-full h-10 px-3.5 bg-white border border-[#cbd5e1] rounded-lg text-[13.5px] text-[#0f172a] outline-none transition duration-150 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 placeholder:text-[#94a3b8] disabled:bg-slate-50 disabled:opacity-75"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="gym-password"
-                className="block text-[12.5px] font-semibold text-[#1e293b]"
+              <span>{notification}</span>
+              <button
+                type="button"
+                onClick={() => setNotificationDismissed(true)}
+                className="text-amber-700 hover:text-amber-950 font-medium shrink-0 cursor-pointer"
               >
-                Password
-              </label>
+                Dismiss
+              </button>
             </div>
-            <input
-              type="password"
-              id="gym-password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              disabled={isLoading}
-              className="w-full h-10 px-3.5 bg-white border border-[#cbd5e1] rounded-lg text-[13.5px] text-[#0f172a] outline-none transition duration-150 focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 placeholder:text-[#94a3b8] disabled:bg-slate-50 disabled:opacity-75"
-            />
-          </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full h-10 mt-2 bg-[#116dff] hover:bg-[#0b5de6] text-white font-semibold text-[13.5px] rounded-lg transition duration-150 shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {isLoading ? (
-              <>
-                <svg
-                  className="animate-spin h-4 w-4 text-white"
-                  viewBox="0 0 24 24"
-                  fill="none"
+          {isPendingApproval ? (
+            <div
+              role="alert"
+              className="mb-5 rounded-md border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-950 space-y-1.5"
+            >
+              <div className="font-semibold uppercase tracking-wide text-[11px] text-amber-800">
+                Awaiting SuperAdmin Approval
+              </div>
+              <p className="leading-relaxed text-xstext-amber-900">
+                Your gym registration is in the review queue. Access to the
+                dashboard unlocks once an administrator approves your facility.
+              </p>
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="mb-5 rounded-md border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 leading-relaxed"
+            >
+              {error}
+            </div>
+          ) : null}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="gym-email"
+                className="block text-xs font-medium text-zinc-700 mb-1.5"
+              >
+                Email:
+              </label>
+              <input
+                id="gym-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                disabled={isLoading}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@gymclub.com"
+                className="w-full h-10 px-3 rounded-md border border-zinc-300 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="gym-password"
+                  className="block text-xs font-medium text-zinc-700"
                 >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                  ></path>
-                </svg>
-                <span>Signing In...</span>
-              </>
-            ) : (
-              "Sign In to Gym Portal"
-            )}
-          </button>
-        </form>
+                  Password:
+                </label>
+                {/* <Link
+                  to="/forgot-password"
+                  className="text-xs text-zinc-600 hover:text-zinc-900 underline underline-offset-2"
+                >
+                  Reset password
+                </Link> */}
+              </div>
+              <div className="relative">
+                <input
+                  id="gym-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  disabled={isLoading}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full h-10 pl-3 pr-14 rounded-md border border-zinc-300 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  disabled={isLoading}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-zinc-500 hover:text-zinc-900 px-1 py-0.5 cursor-pointer"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
 
-        {/* Register Footer */}
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
-          <p className="text-[13px] text-[#475467]">
-            Don't have a gym account?{" "}
-            <Link
-              to="/register"
-              className="text-[#116dff] hover:underline font-semibold"
+            {/* <div className="flex items-center justify-between pt-0.5">
+              <label className="inline-flex items-center gap-2 text-xs text-zinc-600 select-none cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberEmail}
+                  onChange={(e) => setRememberEmail(e.target.checked)}
+                  disabled={isLoading}
+                  className="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-900"
+                />
+                <span>Remember email on this device</span>
+              </label>
+            </div> */}
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-10 mt-1 rounded-md bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-950 text-white text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
-              Register your gym
-            </Link>
-          </p>
-          <p className="text-[11.5px] text-[#94a3b8]">
-            Platform Administrator?{" "}
-            <Link
-              to="/superadmin/login"
-              className="text-[#64748b] hover:text-[#0f172a] hover:underline"
-            >
-              Sign in here
-            </Link>
-          </p>
+              {isLoading ? (
+                <>
+                  <span className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  <span>Verifying credentials...</span>
+                </>
+              ) : (
+                "Sign in"
+              )}
+            </button>
+          </form>
+
+          <div className="mt-7 pt-5 border-t border-zinc-200 space-y-2 text-xs text-zinc-600">
+            <p>
+              New facility?{" "}
+              <Link
+                to="/register"
+                className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700"
+              >
+                Register a gym
+              </Link>
+            </p>
+            
+          </div>
+        </div>
+
+        <div className="text-[11px] text-zinc-400 flex items-center justify-between">
+        </div>
+      </div>
+
+      {/* Right Column: Operational Context (Hidden on small screens for fast mobile login) */}
+      <div
+        className="relative hidden lg:flex lg:w-[44%] xl:w-[46%] flex-col justify-between bg-black bg-cover bg-no-repeat text-zinc-100 p-12 xl:p-16"
+        style={{ backgroundImage: `url(${gymLoginBg})`, backgroundPosition: "center 40px" }}
+      >
+        <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
+
+        <div className="relative z-10 space-y-8 my-auto py-8">
+          <div>
+            <h2 className="text-2xl font-medium tracking-tight text-white leading-snug">
+              Built by Discipline. Defined by Strength.
+            </h2>
+            <p className="mt-2.5 text-sm text-zinc-300 leading-relaxed max-w-md">
+Push your limits, build your physique, and unlock your true potential. Every rep brings you closer to a stronger version of yourself.
+            </p>
+          </div>
         </div>
       </div>
     </div>

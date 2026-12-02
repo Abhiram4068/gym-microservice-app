@@ -186,7 +186,9 @@ const CreateCustomer = () => {
           Dashboard
         </Link>
         <span className="text-[#94a3b8]">›</span>
-        <span className="text-[#64748b]">Customers</span>
+        <Link to="/receptionist/customers" className="hover:underline text-[#2563eb] no-underline">
+          Customers
+        </Link>
         <span className="text-[#94a3b8]">›</span>
         <span className="text-[#64748b] font-normal">Create customer</span>
       </nav>
@@ -194,7 +196,8 @@ const CreateCustomer = () => {
       {/* 2. Page Header & Actions Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f172a]">
-          Create a new customer
+          
+          Create a new member
         </h1>
 
         <div className="flex items-center gap-3">
@@ -221,7 +224,7 @@ const CreateCustomer = () => {
                 <span>Saving...</span>
               </>
             ) : (
-              <span>Create customer</span>
+              <span>Create member</span>
             )}
           </button>
         </div>

@@ -205,22 +205,23 @@ const GymOwnerRegister = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#eaf2fd] via-[#f3f7fd] to-[#ffffff] flex flex-col items-center justify-center p-4 sm:p-8 font-sans antialiased text-[#101828]">
-      {/* Top Header */}
-      <div className="text-center mb-7">
-        <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0f172a]">
-          Gym Registration
-        </h1>
-        <p className="text-[13px] text-[#64748b] mt-1">
-          Already registered?{' '}
-          <Link to="/login" className="text-[#116dff] hover:underline font-medium">
-            Sign in to gym portal
-          </Link>
-        </p>
-      </div>
+    <div className="min-h-screen bg-white text-zinc-900 flex flex-col justify-center px-6 py-8 sm:px-12 lg:px-16">
+      <div className="w-full max-w-xl mx-auto">
+          {/* Top Header */}
+          <div className="mb-6">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+              Gym Registration
+            </h1>
+            <p className="text-sm text-zinc-600 mt-1">
+              Already registered?{' '}
+              <Link to="/login" className="font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-700">
+                Sign in to gym portal
+              </Link>
+            </p>
+          </div>
 
-      {/* Interactive Breadcrumb Stepper */}
-      <div className="flex items-center justify-center gap-2 sm:gap-4 mb-7 text-xs sm:text-[13px] font-medium text-[#64748b]">
+          {/* Interactive Breadcrumb Stepper */}
+          <div className="flex items-center gap-2 sm:gap-4 mb-6 text-xs sm:text-[13px] font-medium text-[#64748b] flex-wrap">
         {/* Step 1 Button */}
         <button
           type="button"
@@ -280,7 +281,7 @@ const GymOwnerRegister = () => {
           className="flex items-center gap-2 bg-transparent border-none cursor-pointer p-0"
         >
           <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${step === 3 ? 'bg-[#0b1727] text-white' : 'bg-[#e2e8f0] text-[#64748b]'}`}>
-            {step === 3 ? '3' : '🔒'}
+            {step === 3 ? '3' : '3'}
           </div>
           <span className={step === 3 ? 'font-bold text-[#0f172a]' : ''}>
             Owner Credentials
@@ -288,11 +289,9 @@ const GymOwnerRegister = () => {
         </button>
       </div>
 
-      {/* Main Two-Column Card Grid */}
-      <div className="w-full max-w-[1040px] grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Card: Multi-Step Interactive Form */}
-        <div className="lg:col-span-7 bg-white border border-[#e2e8f0] rounded-2xl p-6 sm:p-8 shadow-sm">
-          {error && (
+          {/* Multi-Step Interactive Form */}
+          <div className="w-full">
+            {error && (
             <div className="mb-5 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
               <div className="font-semibold">{error}</div>
               {fieldErrors.length > 0 && (
@@ -660,40 +659,6 @@ const GymOwnerRegister = () => {
               </div>
             </form>
           )}
-        </div>
-
-        {/* Right Card: Informational Panels */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* Gym Registration Guidelines */}
-          <div className="bg-white border border-[#e2e8f0] rounded-2xl p-6 shadow-sm">
-            <h3 className="text-[14px] font-bold text-[#0f172a] mb-3">
-              Registration Notes
-            </h3>
-            <ul className="space-y-3 text-xs text-[#64748b] leading-relaxed">
-              <li className="flex items-start gap-2">
-                <span className="text-[#94a3b8] mt-1">•</span>
-                <span>Enter genuine gym details to ensure fast verification by the SuperAdmin team.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#94a3b8] mt-1">•</span>
-                <span>The single registered gym address provided will be listed in member bookings and invoicing.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-[#94a3b8] mt-1">•</span>
-                <span>The Gym Owner account will be in <strong>Inactive</strong> status initially and activated automatically upon SuperAdmin approval.</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Multi-Tenant Gym Architecture */}
-          <div className="bg-white border border-[#e2e8f0] rounded-2xl p-6 shadow-sm">
-            <h3 className="text-[14px] font-bold text-[#0f172a] mb-2">
-              Multi-Tenant Gym Isolation
-            </h3>
-            <p className="text-xs text-[#64748b] leading-relaxed">
-              Each gym operates with dedicated data isolation. Once approved, you can add Receptionists, Trainers, and manage Members under your unique Gym ID.
-            </p>
-          </div>
         </div>
       </div>
     </div>
