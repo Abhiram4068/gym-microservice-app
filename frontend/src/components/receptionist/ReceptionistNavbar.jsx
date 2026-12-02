@@ -35,9 +35,6 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
           to="/receptionist/dashboard"
           className="flex items-center gap-2.5 no-underline group"
         >
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-tighter shrink-0">
-            IP
-          </div>
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm tracking-tight text-slate-900">
               {gymName}

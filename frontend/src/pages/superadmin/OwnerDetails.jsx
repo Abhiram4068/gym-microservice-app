@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useToast } from '../../components/common/useToast';
 import { userApi } from '../../api/user';
 import { UserStatus } from '../../types/entities';
@@ -35,6 +35,8 @@ const OwnerDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const outletCtx = useOutletContext();
+  const setBreadcrumbTitle = outletCtx?.setBreadcrumbTitle;
 
   const [owner, setOwner] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,6 +77,15 @@ const OwnerDetails = () => {
     return () => clearTimeout(timer);
   }, [fetchDetails]);
 
+  useEffect(() => {
+    if (!setBreadcrumbTitle) return;
+    const name = owner
+      ? (owner.fullName || `${owner.firstName || ''} ${owner.lastName || ''}`.trim() || 'Gym Owner')
+      : '';
+    setBreadcrumbTitle(name);
+    return () => setBreadcrumbTitle('');
+  }, [owner, setBreadcrumbTitle]);
+
   const copyToClipboard = (text, label) => {
     if (!text || text === '—') return;
     navigator.clipboard
@@ -105,42 +116,16 @@ const OwnerDetails = () => {
     const isRejected = status === UserStatus.Rejected || statusName === 'Rejected';
     const isInactive = status === UserStatus.Inactive || statusName === 'Inactive';
 
-    if (isApproved) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#edf3ec] text-[#1c3829]">
-          <span className="w-2 h-2 rounded-full bg-[#448361]"></span>
-          <span>Approved</span>
-        </span>
-      );
-    }
-    if (isPending) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#fbf3db] text-[#402c1b]">
-          <span className="w-2 h-2 rounded-full bg-[#d9730d]"></span>
-          <span>Pending Review</span>
-        </span>
-      );
-    }
-    if (isRejected) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#fbe4e4] text-[#491b19]">
-          <span className="w-2 h-2 rounded-full bg-[#d44c47]"></span>
-          <span>Rejected</span>
-        </span>
-      );
-    }
-    if (isInactive) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#ebeced] text-[#37352f]">
-          <span className="w-2 h-2 rounded-full bg-[#787774]"></span>
-          <span>Inactive</span>
-        </span>
-      );
-    }
+    let badge = { label: statusName || 'Status', classes: 'bg-purple-700 text-white' };
+    if (isApproved) badge = { label: 'Approved', classes: 'bg-green-600 text-white' };
+    else if (isPending) badge = { label: 'Pending Review', classes: 'bg-amber-500 text-white' };
+    else if (isRejected) badge = { label: 'Rejected', classes: 'bg-red-600 text-white' };
+    else if (isInactive) badge = { label: 'Inactive', classes: 'bg-gray-600 text-white' };
+
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#eae4f8] text-[#412d56]">
-        <span className="w-2 h-2 rounded-full bg-[#9065b0]"></span>
-        <span>{statusName || 'Status'}</span>
+      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${badge.classes}`}>
+        <span className="w-2 h-2 rounded-full bg-white"></span>
+        <span>{badge.label}</span>
       </span>
     );
   };
@@ -234,17 +219,9 @@ const OwnerDetails = () => {
   };
 
   return (
-    <div className="space-y-5 max-w-[1400px] mx-auto pb-12">
-      {/* 1. Breadcrumb & Navigation */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#667085]">
-          <Link to="/admin/dashboard" className="hover:text-[#116dff] transition">Home</Link>
-          <span>/</span>
-          <Link to="/admin/owners" className="hover:text-[#116dff] transition">Gym Owners</Link>
-          <span>/</span>
-          <span className="font-semibold text-[#101828]">{ownerFullName}</span>
-        </div>
-
+    <div className="space-y-5 pb-12">
+      {/* 1. Back Navigation */}
+      <div className="flex items-center justify-end flex-wrap gap-3">
         <button
           onClick={() => navigate('/admin/owners')}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#344054] bg-white border border-[#d0d5dd] rounded-lg hover:bg-slate-50 transition"
@@ -276,7 +253,7 @@ const OwnerDetails = () => {
               <p className="text-xs text-[#475467] mt-0.5 flex items-center gap-1.5">
                 <span className="font-medium text-[#101828]">{gymName}</span>
                 <span>•</span>
-                <span>Registered {formatDate(owner.createdAt)}</span>
+                <span>Registered: {formatDate(owner.createdAt)}</span>
               </p>
             </div>
           </div>
@@ -349,15 +326,8 @@ const OwnerDetails = () => {
           <div>
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#eaecf0]">
               <div className="flex items-center gap-2">
-                <div
-                  className="w-6 h-6 rounded-[20px] flex items-center justify-center font-bold text-xs text-white"
-                  style={{ backgroundColor: gymColor }}
-                >
-                  {gymInitial}
-                </div>
                 <h2 className="text-sm font-semibold text-[#101828]">Gym Business Information</h2>
               </div>
-              <span className="text-[11px] font-semibold text-[#667085] bg-[#f2f4f7] px-2 py-0.5 rounded">Gym Profile</span>
             </div>
 
             <div className="space-y-3.5 text-xs">
@@ -468,10 +438,7 @@ const OwnerDetails = () => {
           <div>
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#eaecf0]">
               <div className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-[#116dff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
+         
                 <h2 className="text-sm font-semibold text-[#101828]">Owner Account & Security</h2>
               </div>
             </div>
