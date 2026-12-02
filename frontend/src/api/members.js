@@ -76,5 +76,47 @@ export const membersApi = {
         message: respData?.message || 'Failed to fetch member.'
       };
     }
+  },
+
+  /**
+   * Toggle a member's status between Active and Inactive (Receptionist only)
+   * @param {string} id - Member Guid
+   */
+  toggleMemberStatus: async (id) => {
+    try {
+      const response = await axiosClient.patch(`/members/${id}/toggle-status`);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message || 'Member status updated.'
+      };
+    } catch (error) {
+      const respData = error.response?.data;
+      return {
+        success: false,
+        message: respData?.message || 'Failed to update member status.'
+      };
+    }
+  },
+
+  /**
+   * Soft-delete a member (Status = 9) (Receptionist only)
+   * @param {string} id - Member Guid
+   */
+  deleteMember: async (id) => {
+    try {
+      const response = await axiosClient.delete(`/members/${id}`);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message || 'Member deleted successfully.'
+      };
+    } catch (error) {
+      const respData = error.response?.data;
+      return {
+        success: false,
+        message: respData?.message || 'Failed to delete member.'
+      };
+    }
   }
 };

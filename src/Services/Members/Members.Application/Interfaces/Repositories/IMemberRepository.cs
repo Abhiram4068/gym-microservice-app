@@ -10,6 +10,7 @@ namespace Members.Application.Interfaces.Repositories;
 public interface IMemberRepository
 {
     Task<Member?> GetByIdAndGymIdAsync(Guid id, Guid gymId, CancellationToken cancellationToken = default);
+    Task<Member?> GetByIdAndGymIdForUpdateAsync(Guid id, Guid gymId, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Member> Items, int TotalCount)> GetPagedByGymIdAsync(
         Guid gymId,
         string? search,

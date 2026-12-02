@@ -6,5 +6,5 @@ public enum MemberStatus
     Active = 2,
     Inactive = 3,
     Suspended = 4,
-    Deleted = 5
+    Deleted = 9
 }

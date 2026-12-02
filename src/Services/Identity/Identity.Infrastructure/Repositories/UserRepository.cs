@@ -72,6 +72,12 @@ public class UserRepository : IUserRepository
             .AnyAsync(u => u.MemberId == memberId, cancellationToken);
     }
 
+    public async Task<User?> GetByMemberIdAsync(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .FirstOrDefaultAsync(u => u.MemberId == memberId, cancellationToken);
+    }
+
     public async Task AddAsync(User user, CancellationToken cancellationToken = default)
     {
         await _context.Users.AddAsync(user, cancellationToken);

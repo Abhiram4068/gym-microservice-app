@@ -25,6 +25,12 @@ public class MemberRepository : IMemberRepository
     {
         return await _context.Members
             .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == id && m.GymId == gymId && m.Status != MemberStatus.Deleted, cancellationToken);
+    }
+
+    public async Task<Member?> GetByIdAndGymIdForUpdateAsync(Guid id, Guid gymId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Members
             .FirstOrDefaultAsync(m => m.Id == id && m.GymId == gymId, cancellationToken);
     }
 
@@ -40,7 +46,7 @@ public class MemberRepository : IMemberRepository
         CancellationToken cancellationToken = default)
     {
         var query = _context.Members
-            .Where(m => m.GymId == gymId);
+            .Where(m => m.GymId == gymId && m.Status != MemberStatus.Deleted);
 
         if (gender.HasValue)
         {
@@ -110,13 +116,13 @@ public class MemberRepository : IMemberRepository
     public async Task<bool> ExistsByEmailAsync(Guid gymId, string email, CancellationToken cancellationToken = default)
     {
         return await _context.Members
-            .AnyAsync(m => m.GymId == gymId && m.Email == email, cancellationToken);
+            .AnyAsync(m => m.GymId == gymId && m.Email == email && m.Status != MemberStatus.Deleted, cancellationToken);
     }
 
     public async Task<bool> ExistsByPhoneNumberAsync(Guid gymId, string phoneNumber, CancellationToken cancellationToken = default)
     {
         return await _context.Members
-            .AnyAsync(m => m.GymId == gymId && m.PhoneNumber == phoneNumber, cancellationToken);
+            .AnyAsync(m => m.GymId == gymId && m.PhoneNumber == phoneNumber && m.Status != MemberStatus.Deleted, cancellationToken);
     }
 
     public async Task<bool> ExistsByMemberCodeAsync(Guid gymId, string memberCode, CancellationToken cancellationToken = default)

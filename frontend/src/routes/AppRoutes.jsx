@@ -19,6 +19,8 @@ const ManageReceptionists = lazy(() => import('../pages/gymowner/ManageReception
 // Lazy Loaded Receptionist Layout & Pages
 const ReceptionistLayout = lazy(() => import('../layouts/receptionist/ReceptionistLayout'));
 const ReceptionistDashboard = lazy(() => import('../pages/receptionist/ReceptionistDashboard'));
+const MemberDirectory = lazy(() => import('../pages/receptionist/MemberDirectory'));
+const DuePayments = lazy(() => import('../pages/receptionist/DuePayments'));
 const CreateCustomer = lazy(() => import('../pages/receptionist/CreateCustomer'));
 
 // Lazy Loaded SuperAdmin Layout & Pages
@@ -51,7 +53,9 @@ const AppRoutes = () => {
           <Route element={<ReceptionistLayout />}>
             <Route path="/receptionist" element={<Navigate to="/receptionist/dashboard" replace />} />
             <Route path="/receptionist/dashboard" element={<ReceptionistDashboard />} />
-            <Route path="/receptionist/customers" element={<Navigate to="/receptionist/dashboard" replace />} />
+            <Route path="/receptionist/customers" element={<MemberDirectory />} />
+            <Route path="/receptionist/payments" element={<DuePayments pageMode="all" />} />
+            <Route path="/receptionist/payments/due" element={<DuePayments pageMode="due" />} />
             <Route path="/receptionist/customers/create" element={<CreateCustomer />} />
             <Route path="/receptionist/customers/add" element={<CreateCustomer />} />
           </Route>
