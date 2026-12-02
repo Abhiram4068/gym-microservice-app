@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { isAuthenticated, getUserRole, UserRole } from '../utils/tokenStorage';
+import { isAuthenticated, getUserData, getUserRole, UserRole } from '../utils/tokenStorage';
 
 const GymOwnerRoute = () => {
   const location = useLocation();
@@ -11,13 +11,16 @@ const GymOwnerRoute = () => {
   const role = getUserRole();
 
   if (role === UserRole.GymOwner) {
+    const user = getUserData();
+    if (user?.mustChangePassword && location.pathname !== '/owner/change-password') {
+      return <Navigate to="/owner/change-password" replace />;
+    }
     return <Outlet />;
   }
 
   // Redirect other roles to their portal
   if (role === UserRole.SuperAdmin) return <Navigate to="/admin/dashboard" replace />;
   if (role === UserRole.Receptionist) return <Navigate to="/receptionist/dashboard" replace />;
-  if (role === UserRole.Member) return <Navigate to="/member/dashboard" replace />;
 
   return <Navigate to="/login" replace />;
 };
