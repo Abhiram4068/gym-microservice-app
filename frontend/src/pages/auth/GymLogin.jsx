@@ -120,11 +120,10 @@ const GymLogin = () => {
         />
         <div className="relative z-10 max-w-md pb-2 sm:pb-4">
           <h2 className="text-lg sm:text-xl font-medium tracking-tight text-white leading-snug">
-            Built by Discipline. Defined by Strength.
+            Built by Discipline.
+            <br /> 
+            Defined by Strength.
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-zinc-300 line-clamp-2">
-            Owner management, front desk check-ins, and member access.
-          </p>
         </div>
       </div>
 
@@ -140,8 +139,7 @@ const GymLogin = () => {
               Sign in
             </h1>
             <p className="mt-1.5 text-xs sm:text-sm text-zinc-600">
-              Use your assigned account for owner management, front desk check-ins,
-              or member access.
+              Welcome back. Please enter your details to sign in.
             </p>
           </div>
 
