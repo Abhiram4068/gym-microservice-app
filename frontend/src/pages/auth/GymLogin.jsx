@@ -111,14 +111,14 @@ const GymLogin = () => {
     <div className="min-h-dvh bg-stone-100 text-zinc-900 flex flex-col lg:flex-row">
       {/* Mobile & Tablet Hero Banner (Hidden on desktop where right column is shown) */}
       <div
-        className="relative lg:hidden h-40 sm:h-52 w-full bg-black bg-cover bg-center bg-no-repeat text-zinc-100 px-5 py-5 sm:px-8 sm:py-6 flex flex-col justify-end shrink-0"
+        className="relative lg:hidden h-64 sm:h-76 w-full bg-black bg-cover bg-top bg-no-repeat text-zinc-100 px-5 py-7 sm:px-8 sm:py-8 flex flex-col justify-end shrink-0"
         style={{ backgroundImage: `url(${gymLoginBg})` }}
       >
         <div
           className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/25"
           aria-hidden="true"
         />
-        <div className="relative z-10 max-w-md sm:pb-4">
+        <div className="relative z-10 max-w-md pb-2 sm:pb-4">
           <h2 className="text-lg sm:text-xl font-medium tracking-tight text-white leading-snug">
             Built by Discipline. Defined by Strength.
           </h2>
@@ -129,7 +129,7 @@ const GymLogin = () => {
       </div>
 
       {/* Left Column: Sign-in Form */}
-      <div className="relative z-10 flex-1 flex flex-col justify-between -mt-3 sm:-mt-8 lg:mt-0 rounded-t-2xl sm:rounded-xl lg:rounded-none bg-white sm:w-full sm:max-w-[440px] sm:mx-auto sm:mb-10 sm:flex-none lg:flex-1 lg:max-w-none lg:mx-0 lg:mb-0 px-5 pt-6 pb-6 sm:p-8 lg:px-16 lg:py-8 border-t sm:border lg:border-t-0 lg:border-b-0 lg:border-r border-zinc-200 shadow-sm lg:shadow-none">
+      <div className="relative z-10 flex-1 flex flex-col justify-between -mt-4 sm:-mt-6 lg:mt-0 rounded-t-2xl sm:rounded-xl lg:rounded-none bg-white sm:w-full sm:max-w-[440px] sm:mx-auto sm:mb-10 sm:flex-none lg:flex-1 lg:max-w-none lg:mx-0 lg:mb-0 px-5 pt-6 pb-6 sm:p-8 lg:px-16 lg:py-8 border-t sm:border lg:border-t-0 lg:border-b-0 lg:border-r border-zinc-200 shadow-sm lg:shadow-none">
         <div className="hidden lg:flex items-center justify-between">
           
         </div>
@@ -201,7 +201,7 @@ const GymLogin = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@gymclub.com"
-                className="w-full h-11 sm:h-10 px-3 rounded-md border border-zinc-300 bg-white text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
+                className="w-full h-11 sm:h-10 px-3 rounded-md border border-zinc-300 bg-white text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 scroll-mb-20 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
               />
             </div>
 
@@ -231,7 +231,7 @@ const GymLogin = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full h-11 sm:h-10 pl-3 pr-16 rounded-md border border-zinc-300 bg-white text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
+                  className="w-full h-11 sm:h-10 pl-3 pr-16 rounded-md border border-zinc-300 bg-white text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 scroll-mb-24 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-500 transition-colors"
                 />
                 <button
                   type="button"
