@@ -19,6 +19,8 @@ namespace Members.Application.Services;
 public class MemberService : IMemberService
 {
     private readonly IMemberRepository _memberRepository;
+    private readonly IPlanSummaryRepository _planSummaryRepository;
+    private readonly IMembershipRepository _membershipRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IValidator<CreateMemberRequestDto> _validator;
     private readonly IEventBus _eventBus;
@@ -26,12 +28,16 @@ public class MemberService : IMemberService
 
     public MemberService(
         IMemberRepository memberRepository,
+        IPlanSummaryRepository planSummaryRepository,
+        IMembershipRepository membershipRepository,
         IUnitOfWork unitOfWork,
         IValidator<CreateMemberRequestDto> validator,
         IEventBus eventBus,
         ILogger<MemberService> logger)
     {
         _memberRepository = memberRepository;
+        _planSummaryRepository = planSummaryRepository;
+        _membershipRepository = membershipRepository;
         _unitOfWork = unitOfWork;
         _validator = validator;
         _eventBus = eventBus;
@@ -49,6 +55,17 @@ public class MemberService : IMemberService
         {
             var errors = validationResult.Errors.ConvertAll(e => e.ErrorMessage);
             return ApiResponse<MemberDto>.ValidationFail("Validation failed.", errors);
+        }
+
+        var plan = await _planSummaryRepository.GetByPlanIdAndGymIdAsync(request.PlanId, gymId, cancellationToken);
+        if (plan == null)
+        {
+            return ApiResponse<MemberDto>.NotFound("The selected membership plan was not found for this gym.");
+        }
+
+        if (!plan.IsActive)
+        {
+            return ApiResponse<MemberDto>.ValidationFail("The selected membership plan is inactive and cannot be assigned.");
         }
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
@@ -87,7 +104,10 @@ public class MemberService : IMemberService
             CreatedAt = DateTimeOffset.UtcNow
         };
 
+        var membership = Membership.CreatePending(gymId, member.Id, plan, receptionistId);
+
         await _memberRepository.AddAsync(member, cancellationToken);
+        await _membershipRepository.AddAsync(membership, cancellationToken);
 
         await _eventBus.PublishAsync(
             new MemberRegisteredV1(
@@ -98,15 +118,17 @@ public class MemberService : IMemberService
                 MemberCode: member.MemberCode,
                 FullName: $"{member.FirstName} {member.LastName}",
                 Email: member.Email,
-                PhoneNumber: member.PhoneNumber),
+                PhoneNumber: member.PhoneNumber,
+                PlanId: plan.PlanId,
+                MembershipId: membership.Id),
             cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        _logger.LogInformation("Member {MemberId} ({MemberCode}) created for Gym {GymId} by User {UserId}",
-            member.Id, member.MemberCode, gymId, receptionistId);
+        _logger.LogInformation("Member {MemberId} ({MemberCode}) with Membership {MembershipId} (Plan {PlanId}) created for Gym {GymId} by User {UserId}",
+            member.Id, member.MemberCode, membership.Id, plan.PlanId, gymId, receptionistId);
 
-        return ApiResponse<MemberDto>.Ok(MapToDto(member), "Member registered successfully.");
+        return ApiResponse<MemberDto>.Ok(MapToDto(member, membership), "Member registered successfully.");
     }
 
     public async Task<ApiResponse<PagedResult<MemberDto>>> GetMembersByGymIdAsync(
@@ -127,7 +149,7 @@ public class MemberService : IMemberService
             pageSize,
             cancellationToken);
 
-        var dtos = members.Select(MapToDto).ToList();
+        var dtos = members.Select(m => MapToDto(m)).ToList();
         var pagedResult = PagedResult<MemberDto>.Create(dtos, totalCount, pageNumber, pageSize);
 
         return ApiResponse<PagedResult<MemberDto>>.Ok(pagedResult, "Members retrieved successfully.");
@@ -276,26 +298,45 @@ public class MemberService : IMemberService
         return code;
     }
 
-    private static MemberDto MapToDto(Member m) => new()
+    private static MemberDto MapToDto(Member m, Membership? explicitMembership = null)
     {
-        Id = m.Id,
-        GymId = m.GymId,
-        MemberCode = m.MemberCode,
-        FirstName = m.FirstName,
-        LastName = m.LastName,
-        Email = m.Email,
-        PhoneNumber = m.PhoneNumber,
-        DateOfBirth = m.DateOfBirth,
-        Gender = m.Gender,
-        Address = m.Address,
-        EmergencyContactName = m.EmergencyContactName,
-        EmergencyContactPhone = m.EmergencyContactPhone,
-        EmergencyContactRelation = m.EmergencyContactRelation,
-        JoiningDate = m.JoiningDate,
-        Status = m.Status,
-        CreatedBy = m.CreatedBy,
-        CreatedAt = m.CreatedAt,
-        UpdatedBy = m.UpdatedBy,
-        UpdatedAt = m.UpdatedAt
-    };
+        var current = explicitMembership ?? m.Memberships
+            .OrderByDescending(ms => ms.CreatedAt)
+            .FirstOrDefault();
+
+        return new MemberDto
+        {
+            Id = m.Id,
+            GymId = m.GymId,
+            MemberCode = m.MemberCode,
+            FirstName = m.FirstName,
+            LastName = m.LastName,
+            Email = m.Email,
+            PhoneNumber = m.PhoneNumber,
+            DateOfBirth = m.DateOfBirth,
+            Gender = m.Gender,
+            Address = m.Address,
+            EmergencyContactName = m.EmergencyContactName,
+            EmergencyContactPhone = m.EmergencyContactPhone,
+            EmergencyContactRelation = m.EmergencyContactRelation,
+            JoiningDate = m.JoiningDate,
+            Status = m.Status,
+            CurrentMembership = current == null ? null : new MemberCurrentMembershipDto
+            {
+                MembershipId = current.Id,
+                PlanId = current.PlanId,
+                PlanName = current.PlanName,
+                DurationValue = current.DurationValue,
+                DurationUnit = current.DurationUnit,
+                Price = current.Price,
+                Status = current.Status,
+                StartDate = current.StartDate,
+                EndDate = current.EndDate
+            },
+            CreatedBy = m.CreatedBy,
+            CreatedAt = m.CreatedAt,
+            UpdatedBy = m.UpdatedBy,
+            UpdatedAt = m.UpdatedAt
+        };
+    }
 }
