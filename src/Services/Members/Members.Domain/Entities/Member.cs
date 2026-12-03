@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Members.Domain.Enums;
 
 namespace Members.Domain.Entities;
@@ -44,4 +45,6 @@ public class Member
     public DateTimeOffset? UpdatedAt { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }
+
+    public ICollection<Membership> Memberships { get; set; } = new List<Membership>();
 }

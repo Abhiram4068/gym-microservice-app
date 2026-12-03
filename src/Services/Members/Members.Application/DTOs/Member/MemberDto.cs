@@ -3,6 +3,20 @@ using Members.Domain.Enums;
 
 namespace Members.Application.DTOs.Member;
 
+public record MemberCurrentMembershipDto
+{
+    public Guid MembershipId { get; init; }
+    public Guid PlanId { get; init; }
+    public string PlanName { get; init; } = string.Empty;
+    public int DurationValue { get; init; }
+    public int DurationUnit { get; init; }
+    public decimal Price { get; init; }
+    public MembershipStatus Status { get; init; }
+    public string StatusName => Status.ToString();
+    public DateOnly? StartDate { get; init; }
+    public DateOnly? EndDate { get; init; }
+}
+
 public record MemberDto
 {
     public Guid Id { get; init; }
@@ -24,6 +38,7 @@ public record MemberDto
     public MemberStatus Status { get; init; }
     public string StatusName => Status.ToString();
     public bool IsActive => Status == MemberStatus.Active;
+    public MemberCurrentMembershipDto? CurrentMembership { get; init; }
     public Guid CreatedBy { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public Guid? UpdatedBy { get; init; }

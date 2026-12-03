@@ -15,6 +15,7 @@ const GymOwnerLayout = lazy(() => import('../layouts/gymowner/GymOwnerLayout'));
 const GymOwnerDashboard = lazy(() => import('../pages/gymowner/GymOwnerDashboard'));
 const AddReceptionist = lazy(() => import('../pages/gymowner/AddReceptionist'));
 const ManageReceptionists = lazy(() => import('../pages/gymowner/ManageReceptionists'));
+const ManagePlans = lazy(() => import('../pages/gymowner/ManagePlans'));
 
 // Lazy Loaded Receptionist Layout & Pages
 const ReceptionistLayout = lazy(() => import('../layouts/receptionist/ReceptionistLayout'));
@@ -62,6 +63,7 @@ const AppRoutes = () => {
           <Route element={<GymOwnerLayout />}>
             <Route path="/owner" element={<Navigate to="/owner/dashboard" replace />} />
             <Route path="/owner/dashboard" element={<GymOwnerDashboard />} />
+            <Route path="/owner/plans" element={<ManagePlans />} />
             <Route path="/owner/receptionists" element={<ManageReceptionists />} />
             <Route path="/owner/receptionists/add" element={<AddReceptionist />} />
             <Route path="/owner/change-password" element={<ChangePassword />} />

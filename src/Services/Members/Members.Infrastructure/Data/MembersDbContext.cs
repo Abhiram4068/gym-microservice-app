@@ -11,6 +11,8 @@ public class MembersDbContext : DbContext
     }
 
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<PlanSummary> PlanSummaries => Set<PlanSummary>();
+    public DbSet<Membership> Memberships => Set<Membership>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
