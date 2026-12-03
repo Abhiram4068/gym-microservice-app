@@ -6,11 +6,13 @@ using Billing.Application.Validators;
 using Billing.Infrastructure;
 using Billing.Infrastructure.Persistence;
 using FluentValidation;
+using GymPlatform.Common.Logging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddGymSerilog("Billing");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -89,6 +91,7 @@ if (app.Environment.IsDevelopment())
     }
 }
 
+app.UseGymSerilogRequestLogging();
 app.UseCors("AllowFrontend");
 
 if (!app.Environment.IsDevelopment())

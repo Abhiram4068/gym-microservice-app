@@ -1,4 +1,5 @@
 using FluentValidation;
+using GymPlatform.Common.Logging;
 using Members.Application.Interfaces.Repositories;
 using Members.Application.Interfaces.Services;
 using Members.Application.Services;
@@ -12,6 +13,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddGymSerilog("Members");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -114,6 +116,7 @@ if (app.Environment.IsDevelopment())
     }
 }
 
+app.UseGymSerilogRequestLogging();
 app.UseCors("AllowFrontend");
 
 if (!app.Environment.IsDevelopment())

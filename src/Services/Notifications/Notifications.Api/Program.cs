@@ -1,13 +1,16 @@
+using GymPlatform.Common.Logging;
 using Microsoft.EntityFrameworkCore;
 using Notifications.Infrastructure;
 using Notifications.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddGymSerilog("Notifications");
 
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+app.UseGymSerilogRequestLogging();
 
 if (app.Environment.IsDevelopment())
 {
