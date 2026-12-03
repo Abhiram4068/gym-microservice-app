@@ -171,7 +171,7 @@ const GymOwnerRegister = () => {
 
   const renderShell = (content) => (
     <div className="min-h-dvh bg-white sm:bg-stone-100 text-zinc-900 flex flex-col sm:justify-center sm:px-6 sm:py-10">
-      <div className="w-full flex-1 sm:flex-none sm:max-w-xl sm:mx-auto bg-white sm:border sm:border-zinc-200 sm:rounded-xl px-5 py-6 sm:p-8 lg:p-10 sm:shadow-sm flex flex-col justify-between sm:block">
+      <div className="w-full flex-1 sm:flex-none sm:max-w-xl sm:mx-auto  px-5 py-6 sm:p-8 lg:p-10 sm:shadow-sm flex flex-col justify-between sm:block">
         {content}
       </div>
     </div>
@@ -181,22 +181,19 @@ const GymOwnerRegister = () => {
     return renderShell(
       <div className="space-y-6">
         <div className="space-y-2">
-          <div className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-lg font-semibold">
-            ✓
-          </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900">
             Registration Submitted
           </h1>
           <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
             Your gym <strong className="text-zinc-900 font-semibold">{formData.gymName}</strong> and owner profile have been created in{' '}
-            <span className="inline-block text-amber-900 bg-amber-50 px-2 py-0.5 rounded font-medium border border-amber-300 text-xs">
+            <span className="inline-block text-amber-900 px-2 py-0.5  font-medium  text-xs">
               Pending
             </span>{' '}
             status.
           </p>
         </div>
 
-        <div className="bg-stone-50 border border-zinc-200 rounded-md p-4 text-xs space-y-2.5 text-zinc-600">
+        <div className=" p-4 text-xs space-y-2.5 text-zinc-600">
           <div className="flex flex-col sm:flex-row sm:justify-between gap-0.5 py-1.5 border-b border-zinc-200">
             <span className="font-medium text-zinc-500">Gym Name</span>
             <span className="font-semibold text-zinc-900 break-words">{formData.gymName}</span>

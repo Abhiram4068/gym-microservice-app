@@ -16,4 +16,5 @@ public record CreateMemberRequestDto
     public string? EmergencyContactPhone { get; init; }
     public string? EmergencyContactRelation { get; init; }
     public DateOnly? JoiningDate { get; init; }
+    public Guid PlanId { get; init; }
 }

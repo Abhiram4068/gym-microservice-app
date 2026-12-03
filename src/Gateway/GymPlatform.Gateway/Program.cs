@@ -1,6 +1,8 @@
 using System;
+using GymPlatform.Common.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddGymSerilog("Gateway");
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
@@ -18,6 +20,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseGymSerilogRequestLogging();
 app.UseCors("AllowFrontend");
 
 // Ensure every proxied request carries an X-Correlation-ID header

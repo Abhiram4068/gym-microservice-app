@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentValidation;
-using GymPlatform.Common.Messaging;
 using GymPlatform.Common.Responses;
-using GymPlatform.Contracts.Events;
 using Identity.Application.DTOs.Request;
 using Identity.Application.DTOs.Response;
 using Identity.Application.Interfaces.Repositories;
@@ -23,7 +21,6 @@ public class GymRegistrationService : IGymRegistrationService
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IValidator<GymRegisterRequestDto> _validator;
-    private readonly IEventBus _eventBus;
     private readonly ILogger<GymRegistrationService> _logger;
 
     public GymRegistrationService(
@@ -32,7 +29,6 @@ public class GymRegistrationService : IGymRegistrationService
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         IValidator<GymRegisterRequestDto> validator,
-        IEventBus eventBus,
         ILogger<GymRegistrationService> logger)
     {
         _unitOfWork = unitOfWork;
@@ -40,7 +36,6 @@ public class GymRegistrationService : IGymRegistrationService
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _validator = validator;
-        _eventBus = eventBus;
         _logger = logger;
     }
 
@@ -131,17 +126,6 @@ public class GymRegistrationService : IGymRegistrationService
             await _gymRepository.AddAsync(gym, ct);
             await _userRepository.AddAsync(ownerUser, ct);
         }, cancellationToken);
-
-        await _eventBus.PublishAsync(
-            new GymContactSyncedV1(
-                EventId: Guid.NewGuid(),
-                OccurredAtUtc: DateTimeOffset.UtcNow,
-                GymId: gym.Id,
-                GymName: gym.Name,
-                GymEmail: gym.Email,
-                OwnerName: $"{ownerUser.FirstName} {ownerUser.LastName}".Trim(),
-                OwnerEmail: ownerUser.Email),
-            cancellationToken);
 
         _logger.LogInformation("Successfully registered Gym {GymName} ({GymId}) with Owner {OwnerEmail} ({OwnerId}) in Pending state",
             gym.Name, gym.Id, ownerUser.Email, ownerUser.Id);

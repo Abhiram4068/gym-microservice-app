@@ -13,4 +13,6 @@ public sealed record MemberRegisteredV1(
     string MemberCode,
     string FullName,
     string Email,
-    string PhoneNumber);
+    string PhoneNumber,
+    Guid? PlanId = null,
+    Guid? MembershipId = null);

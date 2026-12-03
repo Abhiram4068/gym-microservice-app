@@ -6,6 +6,10 @@
 **/[Oo]bj/
 **/[Oo]ut/
 
+# Application logs
+logs/
+*.log
+
 # Visual Studio & VS Code cache / user settings
 .vs/
 .vscode/*

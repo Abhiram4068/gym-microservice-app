@@ -41,5 +41,8 @@ public class CreateMemberRequestValidator : AbstractValidator<CreateMemberReques
         RuleFor(x => x.EmergencyContactRelation)
             .MaximumLength(50).WithMessage("Emergency contact relation must not exceed 50 characters.")
             .When(x => !string.IsNullOrWhiteSpace(x.EmergencyContactRelation));
+
+        RuleFor(x => x.PlanId)
+            .NotEmpty().WithMessage("A membership plan must be selected.");
     }
 }

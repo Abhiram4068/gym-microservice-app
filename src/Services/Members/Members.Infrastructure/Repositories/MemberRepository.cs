@@ -24,6 +24,7 @@ public class MemberRepository : IMemberRepository
     public async Task<Member?> GetByIdAndGymIdAsync(Guid id, Guid gymId, CancellationToken cancellationToken = default)
     {
         return await _context.Members
+            .Include(m => m.Memberships)
             .AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == id && m.GymId == gymId && m.Status != MemberStatus.Deleted, cancellationToken);
     }
@@ -105,6 +106,7 @@ public class MemberRepository : IMemberRepository
         var (page, size) = PaginationHelper.Normalize(pageNumber, pageSize);
 
         var items = await query
+            .Include(m => m.Memberships)
             .AsNoTracking()
             .Skip((page - 1) * size)
             .Take(size)
