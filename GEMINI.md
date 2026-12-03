@@ -17,13 +17,13 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
 | Layer | Standardized Platform Choice | Current Repo Reality |
 | :--- | :--- | :--- |
 | **Backend Runtime** | .NET 10 / ASP.NET Core (C# 14) | .NET 10 (`net10.0`) |
-| **ORM & Database** | EF Core 10 + **SQL Server** (Database-per-Service) | SQL Server in `Identity`, `Members`, `Notifications` *(intentional deviation from SRS PostgreSQL — see §7)* |
-| **API Gateway** | YARP (`/api/{resource}` routes) | `GymPlatform.Gateway` (`Yarp.ReverseProxy` 2.3.0) routing `/api/auth`, `/api/user`, `/api/members` |
-| **Messaging & Outbox** | RabbitMQ + MassTransit + SQL Server EF Core Outbox | `GymPlatform.Messaging` wired in `Identity`, `Members`, `Notifications` |
+| **ORM & Database** | EF Core 10 + **SQL Server** (Database-per-Service) | SQL Server in `Identity`, `Members`, `Billing`, `Notifications` *(intentional deviation from SRS PostgreSQL — see §7)* |
+| **API Gateway** | YARP (`/api/{resource}` routes) | `GymPlatform.Gateway` (`Yarp.ReverseProxy` 2.3.0) routing `/api/auth`, `/api/user`, `/api/members`, `/api/billing` |
+| **Messaging & Outbox** | RabbitMQ + MassTransit + SQL Server EF Core Outbox | `GymPlatform.Messaging` wired in `Identity`, `Members`, `Billing`, `Notifications` |
 | **Frontend** | React 19 + Vite 8 + Tailwind CSS (**JSX + ESLint**) | React 19 + Vite 8 + Tailwind CSS (`frontend/`, JSX) |
-| **Auth & Validation** | JWT Bearer + `PasswordHasher` + Refresh Token rotation + FluentValidation | Implemented in `Identity` (`SuperAdmin`, `GymOwner`, `Receptionist` only after cleanup) |
+| **Auth & Validation** | JWT Bearer + `PasswordHasher` + Refresh Token rotation + FluentValidation | Implemented in `Identity` (`SuperAdmin`, `GymOwner`, `Receptionist` only) |
 | **Observability** | Serilog + OpenTelemetry + Correlation IDs + Health Checks | Standard `ILogger` + Gateway `X-Correlation-ID` |
-| **Payments** | Razorpay Payment Links + raw-body HMAC Webhooks (test mode) | Pending (`Billing` service is template-only) |
+| **Payments** | Razorpay Payment Links + raw-body HMAC Webhooks (test mode) | `MembershipPlan` CRUD + `MembershipPlanSyncedV1` done; Invoices/Payment Links/Webhooks pending Stage 2 |
 | **Notifications** | **SMTP Email + Twilio SMS** (`IEmailSender` / `ISmsSender`) | Implemented in `Notifications` (`SmtpEmailSender`, `TwilioSmsSender`); WhatsApp Cloud API dropped from MVP |
 
 ### Service Boundaries (Database-per-Service)
@@ -61,33 +61,37 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
 ### Implemented
 - **Solution & Scaffolding**: `GymPlatform.sln` / `GymPlatform.slnx` with all 5 service projects (`.Api`, `.Application`, `.Domain`, `.Infrastructure`), `GymPlatform.Gateway`, `GymPlatform.Common`, `GymPlatform.Contracts`, and `GymPlatform.Messaging`.
 - **`GymPlatform.Common`**: `ApiResponse<T>`, `ErrorType`, `PagedResult<T>`, `PaginationHelper`, `ClaimsPrincipalExtensions` (`TryGetGymId`, `GetUserId`), and `IEventBus`.
-- **`GymPlatform.Contracts`**: `MemberRegisteredV1` and `GymContactSyncedV1`.
+- **`GymPlatform.Contracts`**: `MemberRegisteredV1` (with `PlanId?` & `MembershipId?`), `MemberDeletedV1`, `GymContactSyncedV1`, and `MembershipPlanSyncedV1`.
 - **`GymPlatform.Messaging`**: `MessagingExtensions` (`AddGymMessaging`, `AddGymEntityFrameworkOutbox<TDbContext>`) and `MassTransitEventBus`.
-- **`GymPlatform.Gateway`**: Configured `Yarp.ReverseProxy` (`http://localhost:5037`) routing `/api/auth/*` & `/api/user/*` -> `Identity.Api` (`5256`) and `/api/members/*` -> `Members.Api` (`5295`), with `AllowFrontend` CORS, `X-Correlation-ID` forwarding, and `/health`.
+- **`GymPlatform.Gateway`**: Configured `Yarp.ReverseProxy` (`http://localhost:5037`) routing `/api/auth/*` & `/api/user/*` -> `Identity.Api` (`5256`), `/api/members/*` -> `Members.Api` (`5295`), and `/api/billing/*` -> `Billing.Api` (`5011`), with `AllowFrontend` CORS, `X-Correlation-ID` forwarding, and `/health`.
 - **`Identity` Service** (Clean Architecture, SQL Server):
   - **Domain**: `Gym`, `User`, `RefreshToken`, `UserRole` (`SuperAdmin`, `GymOwner`, `Receptionist`), `UserStatus`.
   - **Infrastructure**: `IdentityDbContext` (with Outbox/Inbox tables), migrations (`InitialIdentityCreate`, `AddGym`, `EditGymUsers`, `AddMemberTable`, `AddMemberEmail`, `MemberTable`, `RemoveMemberFromIdentity`, `AddMemberIdToUser`, `AddMassTransitOutbox`, `RemoveProfileImageUrl`, `RemoveMemberIdFromUser`), `DbInitializer`, `JwtTokenGenerator`, `PasswordHasher`, repositories (`GymRepository`, `UserRepository`, `RefreshTokenRepository`).
   - **Application & API**: `AuthController` (`/api/auth`: `admin-login`, `gym-login`, `refresh`, `change-password`), `UserController` (`/api/user`: `gym-register`, SuperAdmin `gymowners` list/detail/approve/reject publishing `GymContactSyncedV1`, GymOwner `receptionist` CRUD/status/soft-delete).
 - **`Members` Service** (Clean Architecture, SQL Server + EF Core Outbox):
-  - **Domain**: `Member` (`MemberCode`, `Email`, `PhoneNumber`, `EmergencyContact*`, `JoiningDate`, `MemberStatus`, `DeletedAt`), `Gender`, `MemberStatus`.
-  - **Infrastructure**: `MembersDbContext` (`__MembersMigrationsHistory`, MassTransit Outbox/Inbox), migrations (`InitialMembersCreate`, `UpdateMemberSchema`, `AddMassTransitOutbox`, `RemoveProfileImageUrl`), `MemberRepository` (tenant-scoped search, filter, sort, pagination).
-  - **Application & API**: `MemberService` (publishes `MemberRegisteredV1` via Outbox), `MembersController` (`/api/members`, port `5295`).
+  - **Domain**: `Member` (`MemberCode`, `Email`, `PhoneNumber`, `EmergencyContact*`, `JoiningDate`, `MemberStatus`, `DeletedAt`), `Membership` (`PendingPayment`, `Active`, `Expired`, `Cancelled`), `PlanSummary` (local read model), `Gender`, `MemberStatus`, `MembershipStatus`.
+  - **Infrastructure**: `MembersDbContext` (`__MembersMigrationsHistory`, MassTransit Outbox/Inbox), migrations (`InitialMembersCreate`, `UpdateMemberSchema`, `AddMassTransitOutbox`, `RemoveProfileImageUrl`, `AddPlanSummariesAndMemberships`, `AddPlanSummaryPerks`), `MemberRepository` (tenant-scoped search, filter, sort, pagination), `PlanSummaryRepository`, `MembershipRepository`, `MembershipPlanSyncedConsumer`.
+  - **Application & API**: `MemberService` (validates active `PlanSummary`, creates `Member` + `PendingPayment` `Membership`, publishes `MemberRegisteredV1` / `MemberDeletedV1` via Outbox, supports `ToggleMemberStatusAsync` & `DeleteMemberAsync`), `MembersController` (`/api/members`, port `5295`).
+- **`Billing` Service — Stage 1 Plans** (Clean Architecture, SQL Server + EF Core Outbox):
+  - **Domain**: `MembershipPlan` (`Name`, `Description`, `Perks` list, `DurationValue`, `PlanDurationUnit`, `decimal(18,2)` INR `Price`, `IsActive`, `DeletedAt`).
+  - **Infrastructure**: `BillingDbContext` (`__BillingMigrationsHistory`, MassTransit Outbox/Inbox), migrations (`InitialBillingPlansCreate`, `AddMembershipPlanPerks`), `MembershipPlanRepository`, `UnitOfWork`.
+  - **Application & API**: `MembershipPlanService` (per-gym unique names, publishes `MembershipPlanSyncedV1` via Outbox), `PlansController` (`/api/billing/plans`, port `5011`).
 - **`Notifications` Service** (Clean Architecture, SQL Server):
   - **Domain & Persistence**: `GymContact`, `NotificationsDbContext` (`__NotificationsMigrationsHistory`), `GymContactRepository`.
   - **Messaging & Senders**: `GymContactSyncedConsumer`, `MemberRegisteredNotificationConsumer` (**KEEP** — sends owner alert email + member welcome SMS), `SmtpEmailSender`, `TwilioSmsSender`.
 - **`frontend/`** (React 19 + Vite 8 + Tailwind CSS JSX):
-  - `axiosClient.js` (single-flight 401 refresh-token rotation), `auth.js`, `user.js`, `members.js`.
+  - `axiosClient.js` (single-flight 401 refresh-token rotation), `auth.js`, `user.js`, `members.js`, `billing.js`.
   - **SuperAdmin**: `Dashboard`, `ViewOwners`, `OwnerDetails`.
-  - **GymOwner**: `GymOwnerDashboard` (currently contains `SAMPLE_EXPIRING_MEMBERSHIPS` and `SAMPLE_PLAN_REVENUE` placeholders), `ManageReceptionists`, `AddReceptionist`, `ViewReceptionistModal`, `GymOwnerRegister`.
-  - **Receptionist**: `ReceptionistDashboard`, `CreateCustomer`.
+  - **GymOwner**: `GymOwnerDashboard` (currently contains `SAMPLE_EXPIRING_MEMBERSHIPS` and `SAMPLE_PLAN_REVENUE` placeholders), `ManagePlans` (`/owner/plans` with Perks builder), `ManageReceptionists`, `AddReceptionist`, `ViewReceptionistModal`, `GymOwnerRegister`.
+  - **Receptionist**: `ReceptionistDashboard`, `MemberDirectory`, `DuePayments` (currently contains `PLAN_OPTIONS` placeholder pending Stage 2), `CreateCustomer` (2-tab stepper + pricing card comparison with Perks).
   - **Staff Password Management**: `frontend/src/pages/auth/ChangePassword.jsx` wired at `/owner/change-password` and `/receptionist/change-password`.
 
 ### Not Yet Implemented
-- **`Identity` Settings**: Gym profile/settings (`TimeZoneId`, `CurrencyCode`, notification preferences) and `UserController.RejectGymOwner` error mapping cleanup (`FromResult(result)`).
-- **`GymPlatform.Gateway`**: Rate limiting on auth/webhook endpoints, routes for `Billing` (`/api/billing/*`, `/api/webhooks/*`) and `Reporting` (`/api/reports/*`).
+- **`Identity` Fixes**: Gym profile/settings (`TimeZoneId`, notification preferences), and `UserController.RejectGymOwner` error mapping cleanup (`FromResult(result)`).
+- **`GymPlatform.Gateway`**: Rate limiting on auth/webhook endpoints, routes for Razorpay webhooks (`/api/webhooks/*`) and `Reporting` (`/api/reports/*`).
 - **`GymPlatform.Contracts`**: `PaymentLinkCreatedV1`, `PaymentCapturedV1`, `MembershipExpiringSoonV1`, `MembershipExpiredV1`, `DailyOwnerReportV1`.
-- **`Billing` Service**: Currently empty template (`Class1.cs` / `WeatherForecast` `Program.cs`).
-- **`Members` Lifecycle**: `Membership` entity & state machine, `PlanId` selection on registration/renewal, `PaymentCapturedConsumer`, and expiry scanner `BackgroundService`.
+- **`Billing` Stage 2 (Invoices, Razorpay Payment Links & Webhooks)**: `Invoice`, `InvoiceLine`, `Payment`, `WebhookReceipt`, `BillingMember`, `IRazorpayClient`, `POST /api/billing/payment-links`, `POST /api/webhooks/razorpay` (raw-body HMAC verification).
+- **`Members` Stage 2/3**: `PaymentCapturedConsumer` (membership activation & start/end date calculation) and expiry scanner `BackgroundService` (`MembershipExpiringSoonV1`, `MembershipExpiredV1`).
 - **`Notifications` Hardening**: `Notification` & `NotificationAttempt` persistence with business-key deduplication, plus consumers for `PaymentLinkCreatedV1`, `PaymentCapturedV1`, `MembershipExpiringSoonV1`, and `DailyOwnerReportV1`.
 - **`Reporting` Service**: Currently empty template (`Class1.cs` / `WeatherForecast` `Program.cs`).
 - **Observability, Testing & CI/CD**: Serilog, OpenTelemetry, `/health/live` & `/health/ready`, `tests/` suite, `.github/workflows/`.
@@ -97,11 +101,11 @@ GMAP is a **multi-tenant, event-driven SaaS platform** (free for gym owners; onl
 ## 3. Codebase Cleanup Status (Member Login Removal & Architecture Alignment)
 
 ### 3.1 `Identity` Service Fixes (Completed for Member Login & `User.MemberId` Removal)
-- [x] **Removed `Identity`'s member-provisioning consumer**:
-  - Deleted `src/Services/Identity/Identity.Infrastructure/Messaging/Consumers/MemberRegisteredConsumer.cs` and removed its registration from `Identity.Infrastructure/DependencyInjection.cs`.
+- [x] **Removed `Identity`'s member-provisioning & member-deletion consumers**:
+  - Deleted `src/Services/Identity/Identity.Infrastructure/Messaging/Consumers/MemberRegisteredConsumer.cs` and `MemberDeletedConsumer.cs`, and removed their registrations from `Identity.Infrastructure/DependencyInjection.cs`.
   - *(Kept `Notifications`'s `MemberRegisteredNotificationConsumer` intact for owner registration emails and member welcome SMS.)*
 - [x] **Removed `UserRole.Member`, `User.MemberId`, and `memberId` claim**:
-  - Removed `User.MemberId` from `Identity.Domain/Entities/User.cs`, `UserConfiguration.cs`, `GymUserDto.cs`, `JwtTokenGenerator.cs`, `IUserRepository`, and `UserRepository`.
+  - Removed `User.MemberId` from `Identity.Domain/Entities/User.cs`, `UserConfiguration.cs`, `GymUserDto.cs`, `JwtTokenGenerator.cs`, `IUserRepository` (`ExistsByMemberIdAsync` & `GetByMemberIdAsync`), and `UserRepository`.
   - Removed `UserRole.Member` from `Identity.Domain/Enums/UserRole.cs` and enforced `GymOwner`/`Receptionist` role checks in `AuthService.GymLoginAsync` (plus valid-enum checks in `RefreshTokenAsync`).
   - Added migration `20261202102143_RemoveMemberIdFromUser` to delete legacy `Role = 4` rows, drop `IX_Users_MemberId`, and drop `MemberId` from `dbo.Users`.
   - Kept `ChangePasswordAsync` (`POST /api/auth/change-password`) and `User.MustChangePassword` intact for staff (`GymOwner` / `Receptionist`).
@@ -144,7 +148,7 @@ All new code and refactors must adhere to these non-negotiable standards:
 - **Uniform variant handling**: Use mappings, dictionaries, or strategy/adapter interfaces (`IEmailSender`, `ISmsSender`, `IRazorpayClient`) instead of sprawling `if/else` or `switch` chains.
 - **Immutability & precision**:
   - Use `record` types for DTOs and integration events (`GymPlatform.Contracts`).
-  - Always use `decimal` (`decimal(18,2)`) for monetary amounts with explicit `Currency` (default `"INR"`), never `float` or `double`.
+  - Always use `decimal` (`decimal(18,2)`) for monetary amounts (INR-only in MVP), never `float` or `double`.
   - Always store and transmit instants in **UTC** (`DateTime` UTC / `DateTimeOffset`); use `DateOnly` for business dates (membership start/end) and convert using the tenant's configured `TimeZoneId` (e.g., `Asia/Kolkata`) for scheduling and display.
 - **No magic strings or leaked internals**: Never expose EF entities in API responses or event contracts. Never leak stack traces, SQL errors, or secrets in API responses or logs.
 
@@ -166,32 +170,38 @@ All new code and refactors must adhere to these non-negotiable standards:
 ### Phase 1 — Foundation Hardening & Gym Settings
 - [x] **Execute Member-Login Cleanup (§3)**: Removed `Identity`'s `MemberRegisteredConsumer`, `User.MemberId` (+ migration `RemoveMemberIdFromUser`), `UserRole.Member`, and `/member/*` portal files; relocated `ChangePassword.jsx` for staff.
 - [ ] **Shared Infra (`GymPlatform.Common`)**: Add global `ProblemDetails` exception handler, `X-Correlation-ID` propagation middleware, and shared `ApiControllerBase` `ErrorType` mapping.
-- [ ] **Identity Enhancements**: Add `Gym` profile & settings (`TimeZoneId` defaulting to `"Asia/Kolkata"`, `CurrencyCode` defaulting to `"INR"`, notification preferences, `GET/PUT` gym profile endpoints).
+- [ ] **Identity Enhancements**: Add `Gym` profile & settings (`TimeZoneId` defaulting to `"Asia/Kolkata"`, notification preferences, `GET/PUT` gym profile endpoints).
 - [ ] **Gateway Hardening**: Add rate limiting on `/api/auth/*` and `/api/webhooks/*`.
 - [ ] **Local RabbitMQ / Secrets**: Store SQL Server, JWT, RabbitMQ, SMTP, Twilio, and Razorpay secrets per service via `dotnet user-secrets` (never committed).
 
 ### Phase 2 — `Billing` Service, Membership Plans & Razorpay Payment Links
+- [x] **Membership Plans CRUD & Sync (Stage 1)**:
+  - `MembershipPlanSyncedV1` contract + `MemberRegisteredV1` extended with `PlanId?` & `MembershipId?`.
+  - `MembershipPlan` (`Billing.Domain` with `Perks`, `DurationValue`, `PlanDurationUnit`, `decimal(18,2)` INR `Price`, `IsActive`), `BillingDbContext` + migrations (`InitialBillingPlansCreate`, `AddMembershipPlanPerks`), `MembershipPlanService` (Outbox), and `PlansController` (`/api/billing/plans`).
+  - YARP `/api/billing/{**catch-all}` route -> `Billing.Api` (`http://localhost:5011`).
+  - GymOwner `ManagePlans.jsx` (`/owner/plans` with Perks builder) + `billing.js`.
 - [ ] **Contracts (`GymPlatform.Contracts`)**: Define immutable `PaymentLinkCreatedV1` and `PaymentCapturedV1`.
-- [ ] **Billing Domain & Persistence (`Billing.*`, SQL Server + Outbox)**:
-  - `MembershipPlan` (duration value/unit: `Days`/`Months`/`Years`, `decimal(18,2)` price, `Currency`, `IsActive`, tenant-scoped).
+- [ ] **Billing Invoices & Payments (`Billing.*`, SQL Server + Outbox)**:
   - `Invoice` + `InvoiceLine` (preserving plan name, duration, and price snapshot at issue time).
   - `Payment` (`Created`, `LinkSent`, `Captured`, `Failed`, `Refunded` — no cash/offline mode in MVP) + `WebhookReceipt` (unique `ProviderEventId` / `PaymentId` for idempotency).
-  - Local `BillingMember` read model populated by consuming `MemberRegisteredV1` (with snapshot fallback for pre-existing members).
+  - Local `BillingMember` read model populated by consuming `MemberRegisteredV1` & `MemberDeletedV1` (with snapshot fallback for pre-existing members).
 - [ ] **Razorpay Payment Link Flow**:
-  - `POST /api/billing/plans` / `GET` / `PUT` / `PATCH` status (GymOwner manages plans; Receptionist views active plans).
-  - `POST /api/billing/payment-links` (staff or event-triggered): creates `Invoice` + Razorpay test-mode Payment Link, commits `PaymentLinkCreatedV1` via EF Core Outbox.
-  - `POST /api/webhooks/razorpay` (public via Gateway, raw-body `EnableBuffering()`): verifies `X-Razorpay-Signature` HMAC-SHA256 against raw request body, validates invoice/amount/currency, records `WebhookReceipt`, updates `Payment`/`Invoice`, and commits `PaymentCapturedV1` via Outbox.
+  - `POST /api/billing/payment-links` (staff or event-triggered): creates `Invoice` + Razorpay test-mode Payment Link (or config-gated Dev stub via `IRazorpayClient`), commits `PaymentLinkCreatedV1` via EF Core Outbox.
+  - `POST /api/webhooks/razorpay` (public via Gateway, raw-body `EnableBuffering()`): verifies `X-Razorpay-Signature` HMAC-SHA256 against raw request body, validates invoice/amount/currency (`INR`), records `WebhookReceipt`, updates `Payment`/`Invoice`, and commits `PaymentCapturedV1` via Outbox.
   - Consumes `MemberRegisteredV1` (when `PlanId` is present) and `MembershipExpiringSoonV1` to automatically generate registration and renewal payment links.
-- [ ] **Gateway & Frontend**:
-  - Route `/api/billing/{**catch-all}` and `/api/webhooks/{**catch-all}` to `Billing.Api` (`http://localhost:5011`).
-  - GymOwner **Plans Management** page + Receptionist **Send/Resend Payment Link & Invoice Status** views.
+- [ ] **Gateway & Frontend (Stage 2)**:
+  - Route `/api/webhooks/{**catch-all}` to `Billing.Api` (`http://localhost:5011`).
+  - Wire Receptionist `DuePayments.jsx` to live `Billing` invoices & **Send/Resend Payment Link** actions.
 
 ### Phase 3 — `Members` Membership Lifecycle & Expiry Automation
+- [x] **Plan Sync & Registration Membership Creation (Stage 1)**:
+  - `PlanSummary` read model + `MembershipPlanSyncedConsumer` in `Members` (`AddPlanSummariesAndMemberships`, `AddPlanSummaryPerks`).
+  - `Membership` entity (`PendingPayment`, `Active`, `Expired`, `Cancelled`) separate from `Member`.
+  - Mandatory `PlanId` on registration (`CreateMemberRequestDto`, `MemberRegisteredV1`, 2-tab `CreateCustomer.jsx` with pricing cards & perks), creating a `PendingPayment` `Membership` and publishing `MemberRegisteredV1`.
 - [ ] **Contracts**: Define `MembershipExpiringSoonV1` and `MembershipExpiredV1`.
-- [ ] **`Membership` Entity & State Machine**: Separate `Membership` table (`PendingPayment` -> `Active` -> `Expired` / `Cancelled`) in `MembersDbContext`; calculate end dates using plan duration + gym timezone rules without assuming 30-day months; support renewal without overwriting historical records.
-- [ ] **Registration Plan Selection**: Extend member registration (`CreateMemberRequestDto`, `MemberRegisteredV1`, `CreateCustomer.jsx`) to select an active `MembershipPlan`, creating a `PendingPayment` `Membership` and triggering `Billing` -> `Notifications` payment link delivery.
-- [ ] **Activation & Expiry Job**:
-  - `PaymentCapturedConsumer` in `Members` to validate tenant/member/plan and activate the `Membership`.
+- [ ] **Activation, Renewal & Expiry Job**:
+  - `PaymentCapturedConsumer` in `Members` to validate tenant/member/plan and activate the `Membership` (setting `StartDate` from payment confirmation date in gym timezone, stacking early renewals after current `EndDate`, and calculating `EndDate` without assuming 30-day months).
+  - Support membership renewal without overwriting historical `Membership` records.
   - `BackgroundService` in `Members` evaluating each tenant's local timezone (e.g., 09:00 `Asia/Kolkata`) to detect memberships expiring in 2 days (publishing `MembershipExpiringSoonV1` idempotently so `Billing` generates a renewal payment link) and transition past-due memberships to `Expired` (`MembershipExpiredV1`).
 
 ### Phase 4 — `Notifications` Persistence & Billing/Expiry Consumers
@@ -235,3 +245,4 @@ Before considering any feature or PR complete:
 4. **Database Provider (SQL Server)**: All services (`Identity`, `Members`, `Notifications`, `Billing`, `Reporting`) and `GymPlatform.Messaging` standardize on SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`) rather than PostgreSQL.
 5. **Frontend Language (React JSX + ESLint)**: `frontend/` standardizes on JavaScript/JSX with JSDoc and ESLint rather than migrating to TypeScript.
 6. **API Routes (`/api/{resource}`)**: Gateway and microservices standardize on `/api/auth`, `/api/user`, `/api/members`, `/api/billing`, `/api/webhooks`, and `/api/reports` without `/v1/` prefixes.
+7. **INR-Only Pricing**: Plans and memberships operate exclusively in INR (`₹`) without per-plan/per-event `Currency` fields; Razorpay integration uses `"INR"` directly.
