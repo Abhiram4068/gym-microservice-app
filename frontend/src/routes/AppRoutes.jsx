@@ -21,6 +21,7 @@ const ManagePlans = lazy(() => import('../pages/gymowner/ManagePlans'));
 const ReceptionistLayout = lazy(() => import('../layouts/receptionist/ReceptionistLayout'));
 const ReceptionistDashboard = lazy(() => import('../pages/receptionist/ReceptionistDashboard'));
 const MemberDirectory = lazy(() => import('../pages/receptionist/MemberDirectory'));
+const MemberDetails = lazy(() => import('../pages/receptionist/MemberDetails'));
 const DuePayments = lazy(() => import('../pages/receptionist/DuePayments'));
 const CreateCustomer = lazy(() => import('../pages/receptionist/CreateCustomer'));
 
@@ -54,6 +55,7 @@ const AppRoutes = () => {
             <Route path="/receptionist/payments/due" element={<DuePayments pageMode="due" />} />
             <Route path="/receptionist/customers/create" element={<CreateCustomer />} />
             <Route path="/receptionist/customers/add" element={<CreateCustomer />} />
+            <Route path="/receptionist/customers/:id" element={<MemberDetails />} />
             <Route path="/receptionist/change-password" element={<ChangePassword />} />
           </Route>
         </Route>

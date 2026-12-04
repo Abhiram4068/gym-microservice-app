@@ -15,14 +15,14 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
   const staffName = `${user?.firstName || 'Staff'} ${user?.lastName || 'Member'}`.trim();
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-14 bg-white border-b border-slate-200 z-50 px-4 sm:px-6 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 h-14 bg-[#0b1727] border-b border-slate-800 z-50 px-4 sm:px-6 flex items-center justify-between">
       {/* Left: Mobile Trigger & Facility Brand */}
       <div className="flex items-center gap-3">
         {/* Mobile Menu Trigger */}
         <button
           type="button"
           onClick={onToggleMobile}
-          className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition bg-transparent border-none cursor-pointer"
+          className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition bg-transparent border-none cursor-pointer"
           aria-label="Toggle mobile menu"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -36,15 +36,15 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
           className="flex items-center gap-2.5 no-underline group"
         >
           <div className="flex items-center gap-2">
-            <span className="font-bold text-sm tracking-tight text-slate-900">
-              {gymName}  <span className="text-slate-400 font-medium">Receptionist portal</span>
+            <span className="font-bold text-sm tracking-tight text-white">
+              {gymName} <span className="text-slate-400 font-medium">Receptionist portal</span>
             </span>
           </div>
         </NavLink>
       </div>
 
       {/* Center Nav Links */}
-      <nav className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600">
+      <nav className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-300">
       </nav>
 
       {/* Right: Actions, Staff Identity & Logout */}
@@ -61,13 +61,12 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
         </NavLink>
 
         {/* Staff Profile Meta */}
-        <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200">
-    
+        <div className="flex items-center gap-2.5 pl-3 border-l border-slate-700">
           <div className="hidden sm:block text-left">
-            <div className="text-xs font-semibold text-slate-900 leading-tight">
+            <div className="text-xs font-semibold text-white leading-tight">
               {staffName}
             </div>
-            <div className="text-[10px] text-slate-500 font-medium">
+            <div className="text-[10px] text-slate-400 font-medium">
               {user.email}
             </div>
           </div>
@@ -77,13 +76,12 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded- transition border-none cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700  transition border-none cursor-pointer"
           title="Sign out"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          <span>Logout</span>
         </button>
       </div>
     </header>
