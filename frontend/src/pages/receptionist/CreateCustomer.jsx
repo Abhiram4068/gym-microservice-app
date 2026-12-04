@@ -73,32 +73,66 @@ const FormField = ({ label, required, error, children }) => (
   </div>
 );
 
+const CREATE_CUSTOMER_DRAFT_KEY = 'gym_create_customer_draft_v1';
+
+const getInitialFormData = () => ({
+  firstName: '',
+  lastName: '',
+  email: '',
+  phoneNumber: '',
+  dateOfBirth: '',
+  gender: '',
+  joiningDate: new Date().toISOString().split('T')[0],
+  planId: '',
+  address: '',
+  emergencyContactName: '',
+  emergencyContactPhone: '',
+  emergencyContactRelation: ''
+});
+
+const loadDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(CREATE_CUSTOMER_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
 const CreateCustomer = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(() => {
+    const draft = loadDraft();
+    const savedStep = Number(draft?.step);
+    return savedStep >= 1 && savedStep <= 3 ? savedStep : 1;
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [plans, setPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [unitFilter, setUnitFilter] = useState('all'); // 'all' | '1' | '2' | '3'
 
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phoneNumber: '',
-    dateOfBirth: '',
-    gender: '',
-    joiningDate: new Date().toISOString().split('T')[0],
-    planId: '',
-    address: '',
-    emergencyContactName: '',
-    emergencyContactPhone: '',
-    emergencyContactRelation: ''
+  const [formData, setFormData] = useState(() => {
+    const draft = loadDraft();
+    return draft?.formData ? { ...getInitialFormData(), ...draft.formData } : getInitialFormData();
   });
 
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        CREATE_CUSTOMER_DRAFT_KEY,
+        JSON.stringify({ step, formData })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [step, formData]);
 
   useEffect(() => {
     let active = true;
@@ -197,10 +231,29 @@ const CreateCustomer = () => {
     const step1Errors = validateMemberInfo();
     if (Object.keys(step1Errors).length > 0) {
       setErrors(step1Errors);
+      setStep(1);
       showToast('Please complete the required member details before choosing a plan.', 'error');
       return;
     }
     setStep(2);
+  };
+
+  const handleGoToStep3 = (e) => {
+    if (e) e.preventDefault();
+    const step1Errors = validateMemberInfo();
+    if (Object.keys(step1Errors).length > 0) {
+      setErrors(step1Errors);
+      setStep(1);
+      showToast('Please complete the required member details first.', 'error');
+      return;
+    }
+    if (!formData.planId) {
+      setErrors((prev) => ({ ...prev, planId: 'Please select a membership plan.' }));
+      setStep(2);
+      showToast('Please select a membership plan to continue.', 'error');
+      return;
+    }
+    setStep(3);
   };
 
   const handleSelectPlan = (planId) => {
@@ -265,6 +318,12 @@ const CreateCustomer = () => {
           : `Member ${fullName} registered successfully!`
       );
 
+      try {
+        sessionStorage.removeItem(CREATE_CUSTOMER_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+
       setTimeout(() => {
         navigate('/receptionist/dashboard');
       }, 600);
@@ -296,80 +355,66 @@ const CreateCustomer = () => {
   const memberDisplayName = `${formData.firstName} ${formData.lastName}`.trim();
 
   return (
-    <div className="max-w-[1200px] mx-auto pb-16">
-      {/* 1. Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-xs text-[#2563eb] font-medium mb-3">
-        <Link to="/receptionist/dashboard" className="hover:underline text-[#2563eb] no-underline">
-          Dashboard
-        </Link>
-        <span className="text-[#94a3b8]">›</span>
-        <Link to="/receptionist/customers" className="hover:underline text-[#2563eb] no-underline">
-          Members
-        </Link>
-        <span className="text-[#94a3b8]">›</span>
-        <span className="text-[#64748b] font-normal">New registration</span>
-      </nav>
-
-      {/* 2. Page Header */}
+    <div className="pb-16">
+      {/* Page Header */}
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f172a]">
+        <h1 className="text-2xl sm:text-xl font-extrabold tracking-tight text-[#0f172a]">
           Create a new member
         </h1>
-        <p className="text-xs sm:text-sm text-[#64748b] mt-1">
+        <p className="text-xs sm:text-xs text-[#64748b] mt-1">
           Complete the member profile, then choose a membership plan configured by your gym owner.
         </p>
       </div>
 
-      {/* 3. Interactive 2-Tab Stepper (matching GymOwnerRegister stepper UX) */}
-      <div className="flex items-center gap-3 sm:gap-4 mb-6 pb-4 border-b border-slate-200 flex-wrap">
-        {/* Tab 1: Member Information */}
+      {/* 3. Step Tabs */}
+      <div className="flex items-center gap-6 border-b border-slate-200">
         <button
           type="button"
           onClick={() => setStep(1)}
-          className={`flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          className={`pb-3 text-xs tracking-tight transition cursor-pointer bg-transparent border-x-0 border-t-0 border-b-2 flex items-center gap-2 ${
             step === 1
-              ? 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]'
-              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              ? 'border-zinc-900 text-zinc-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
           }`}
         >
-          {step > 1 ? (
-            <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold">
-              ✓
-            </span>
-          ) : (
-            <span className="w-5 h-5 rounded-full bg-[#2563eb] text-white flex items-center justify-center text-[11px] font-bold">
-              1
-            </span>
-          )}
+          <span className=" text-[11px] text-slate-400">
+            {step > 1 ? '✓' : '01'}
+          </span>
           <span>Member Information</span>
         </button>
 
-        <div className={`w-6 sm:w-12 h-px transition-colors ${step === 2 ? 'bg-emerald-600' : 'bg-slate-300'}`} />
-
-        {/* Tab 2: Plan Details */}
         <button
           type="button"
           onClick={handleGoToStep2}
-          className={`flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+          className={`pb-3 text-xs tracking-tight transition cursor-pointer bg-transparent border-x-0 border-t-0 border-b-2 flex items-center gap-2 ${
             step === 2
-              ? 'bg-[#eff6ff] border-[#bfdbfe] text-[#1d4ed8]'
-              : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'border-zinc-900 text-zinc-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
           }`}
         >
-          <span
-            className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
-              step === 2 ? 'bg-[#2563eb] text-white' : 'bg-slate-200 text-slate-600'
-            }`}
-          >
-            2
+          <span className=" text-[11px] text-slate-400">
+            {step > 2 ? '✓' : '02'}
           </span>
           <span>Plan Details</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleGoToStep3}
+          className={`pb-3 text-xs tracking-tight transition cursor-pointer bg-transparent border-x-0 border-t-0 border-b-2 flex items-center gap-2 ${
+            step === 3
+              ? 'border-zinc-900 text-zinc-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+          }`}
+        >
+          <span className=" text-[11px] text-slate-400">03</span>
+          <span>Review &amp; Confirm</span>
         </button>
       </div>
 
       {/* 4. Tab 1: Member Information */}
       {step === 1 && (
-        <form onSubmit={handleGoToStep2} className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6">
+        <form onSubmit={handleGoToStep2} className="  p-6 sm:p-8 shadow-2xs space-y-4">
           <div>
             <h2 className="text-base font-bold text-[#0f172a] tracking-tight">
               Member Information
@@ -525,13 +570,13 @@ const CreateCustomer = () => {
             <button
               type="button"
               onClick={() => navigate('/receptionist/dashboard')}
-              className="px-5 py-2.5 text-sm font-semibold text-[#334155] bg-white border border-[#cbd5e1] rounded-lg hover:bg-slate-50 transition cursor-pointer"
+              className="px-5 py-2.5 text-sm font-semibold text-[#334155] bg-white border border-[#cbd5e1] rounded-sm hover:bg-slate-50 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] rounded-lg transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none"
+              className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] rounded-sm transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none"
             >
               <span>Next: Plan Details</span>
               <span aria-hidden="true">→</span>
@@ -542,46 +587,25 @@ const CreateCustomer = () => {
 
       {/* 5. Tab 2: Plan Details (Pricing Card Comparison Grid) */}
       {step === 2 && (
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Member Summary Banner + Duration Filter */}
-          <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0f172a]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                {memberDisplayName || 'New Member'}
-              </span>
-              <span className="text-slate-300">|</span>
-              <span>{formData.email}</span>
-              <span className="text-slate-300">|</span>
-              <span>Joining {formData.joiningDate}</span>
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="text-[#2563eb] hover:underline font-semibold ml-1 bg-transparent border-none p-0 cursor-pointer"
-              >
-                Edit info
-              </button>
+        <form onSubmit={handleGoToStep3} className="space-y-6 mt-6">
+          {availableUnitTabs.length > 2 && (
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg w-fit">
+              {availableUnitTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setUnitFilter(tab.key)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer border-none ${
+                    unitFilter === tab.key
+                      ? 'bg-white text-[#0f172a] shadow-2xs'
+                      : 'bg-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-
-            {availableUnitTabs.length > 2 && (
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg w-fit">
-                {availableUnitTabs.map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setUnitFilter(tab.key)}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer border-none ${
-                      unitFilter === tab.key
-                        ? 'bg-white text-[#0f172a] shadow-2xs'
-                        : 'bg-transparent text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
 
           {/* Pricing Cards Grid */}
           {plansLoading ? (
@@ -629,66 +653,31 @@ const CreateCustomer = () => {
                         handleSelectPlan(plan.id);
                       }
                     }}
-                    className={`group relative rounded-2xl p-6 sm:p-7 flex flex-col transition-all duration-200 cursor-pointer border select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] ${
+                    className={`rounded-lg p-6 flex flex-col bg-white transition cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${
                       isSelected
-                        ? 'bg-gradient-to-br from-[#1d4ed8] via-[#2563eb] to-[#1e40af] border-[#1d4ed8] text-white shadow-[0_20px_40px_-14px_rgba(37,99,235,0.45)] ring-4 ring-blue-500/15 -translate-y-1'
-                        : 'bg-white border-slate-200/90 text-[#0f172a] shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-blue-300 hover:shadow-[0_14px_30px_-10px_rgba(37,99,235,0.14)] hover:-translate-y-0.5'
+                        ? 'border-2 border-zinc-900 ring-1 ring-zinc-900/5'
+                        : 'border border-slate-200 hover:border-slate-400'
                     }`}
                   >
-                    {/* Plan Header & Selection Indicator */}
+                    {/* Plan Header */}
                     <div className="flex items-center justify-between gap-3">
-                      <h3
-                        className={`text-base font-bold tracking-tight ${
-                          isSelected ? 'text-white' : 'text-[#0f172a]'
-                        }`}
-                      >
+                      <h3 className="text-sm font-semibold text-slate-900 tracking-tight">
                         {plan.name}
                       </h3>
-
-                      {isSelected ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-semibold text-white shrink-0">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                          </svg>
-                          Selected
-                        </span>
-                      ) : (
-                        <span
-                          className="w-5 h-5 rounded-full border-2 border-slate-200 group-hover:border-blue-400 transition-colors shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
                     </div>
 
-                    {/* Hero Price */}
-                    <div className="mt-5 flex items-baseline gap-1.5">
-                      <div className="flex items-start">
-                        <span
-                          className={`text-lg font-bold mt-1 mr-0.5 ${
-                            isSelected ? 'text-blue-100' : 'text-slate-500'
-                          }`}
-                        >
-                          ₹
-                        </span>
-                        <span className="text-4xl font-extrabold tracking-tight tabular-nums leading-none">
-                          {formatInrNumber(plan.price)}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-xs font-medium ${
-                          isSelected ? 'text-blue-100/90' : 'text-slate-500'
-                        }`}
-                      >
+                    {/* Price */}
+                    <div className="mt-4 flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums leading-none">
+                        ₹{formatInrNumber(plan.price)}
+                      </span>
+                      <span className="text-xs font-medium text-slate-500">
                         / {durationShort}
                       </span>
                     </div>
 
-                    {/* Short Tagline (consistent height so Select buttons align) */}
-                    <p
-                      className={`mt-2.5 text-[13px] leading-relaxed line-clamp-2 min-h-[2.5rem] ${
-                        isSelected ? 'text-blue-100/95' : 'text-slate-500'
-                      }`}
-                    >
+                    {/* Tagline */}
+                    <p className="mt-2.5 text-xs text-slate-500 leading-relaxed line-clamp-2 min-h-[2.25rem]">
                       {tagline}
                     </p>
 
@@ -699,75 +688,45 @@ const CreateCustomer = () => {
                         e.stopPropagation();
                         handleSelectPlan(plan.id);
                       }}
-                      className={`mt-5 w-full py-2.5 px-4 rounded-xl text-xs font-bold tracking-wide transition-all cursor-pointer ${
+                      className={`mt-5 w-full py-2 px-3.5 rounded-md text-xs font-semibold transition cursor-pointer ${
                         isSelected
-                          ? 'bg-white text-[#1d4ed8] border border-white shadow-sm'
-                          : 'bg-slate-50 text-[#1d4ed8] border border-slate-200 group-hover:bg-[#eff6ff] group-hover:border-blue-200'
+                          ? 'bg-zinc-900 text-white border border-zinc-900'
+                          : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      {isSelected ? '✓ Plan Selected' : `Choose ${plan.name}`}
+                      {isSelected ? '✓ Plan Selected' : `Select ${plan.name}`}
                     </button>
 
-                    {/* Structured Specs Pill Surface */}
-                    <div
-                      className={`mt-5 rounded-xl px-3.5 py-2.5 border space-y-2 text-xs ${
-                        isSelected
-                          ? 'bg-white/10 border-white/15'
-                          : 'bg-slate-50/80 border-slate-100'
-                      }`}
-                    >
+                    {/* Divider & Metadata */}
+                    <div className="mt-5 pt-4 border-t border-slate-200 space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className={isSelected ? 'text-blue-100' : 'text-slate-500'}>
-                          Validity
-                        </span>
-                        <span className="font-semibold">{durationFull}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className={isSelected ? 'text-blue-100' : 'text-slate-500'}>
-                          Payment Method
-                        </span>
-                        <span className="font-semibold">Razorpay Link</span>
+                        <span className="text-slate-500">Plan Validity</span>
+                        <span className="font-medium text-slate-900">{durationFull}</span>
                       </div>
                     </div>
 
-                    {/* Plan Perks & Customer Benefits */}
-                    <div className="mt-5 flex-1">
-                      <div
-                        className={`text-[10.5px] font-bold uppercase tracking-wider mb-3 ${
-                          isSelected ? 'text-blue-100/90' : 'text-slate-400'
-                        }`}
-                      >
-                        Included Perks
+                    {/* Included Perks */}
+                    <div className="mt-4 pt-4 border-t border-slate-100 flex-1">
+                      <div className="text-[11px] font-semibold text-slate-700 mb-2.5">
+                        What&apos;s included
                       </div>
-                      <ul
-                        className={`space-y-2.5 text-[13px] leading-snug ${
-                          isSelected ? 'text-blue-50' : 'text-slate-600'
-                        }`}
-                      >
+                      <ul className="space-y-2 text-xs text-slate-600">
                         {planPerks.map((perk) => (
-                          <li key={perk} className="flex items-start gap-2.5">
-                            <span
-                              className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                                isSelected
-                                  ? 'bg-white/20 text-white'
-                                  : 'bg-blue-50 text-[#2563eb]'
-                              }`}
+                          <li key={perk} className="flex items-start gap-2">
+                            <svg
+                              className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
                             >
-                              <svg
-                                className="w-2.5 h-2.5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth="3"
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            </span>
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2.5"
+                                d="M5 13l4 4L19 7"
+                              />
+                            </svg>
                             <span>{perk}</span>
                           </li>
                         ))}
@@ -784,12 +743,12 @@ const CreateCustomer = () => {
           )}
 
           {/* Step 2 Footer */}
-          <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="   px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setStep(1)}
-              className="px-5 py-2.5 text-sm font-semibold text-[#334155] bg-white border border-[#cbd5e1] rounded-lg hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+              className="text-xs font-medium text-[#475467] hover:text-[#101828] hover:underline bg-transparent border-none p-0 transition cursor-pointer disabled:opacity-50"
             >
               ← Back to Member Info
             </button>
@@ -806,22 +765,176 @@ const CreateCustomer = () => {
               )}
               <button
                 type="submit"
-                disabled={isSubmitting || plansLoading || plans.length === 0 || !formData.planId}
-                className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none"
+                disabled={plansLoading || plans.length === 0 || !formData.planId}
+                className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] disabled:opacity-50 disabled:cursor-not-allowed rounded-sm transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none"
               >
-                {isSubmitting ? (
-                  <>
-                    <svg className="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <circle cx="12" cy="12" r="10" strokeOpacity="0.25" stroke="currentColor" />
-                      <path d="M12 2a10 10 0 0 1 10 10" />
-                    </svg>
-                    <span>Creating member...</span>
-                  </>
-                ) : (
-                  <span>Create Member</span>
-                )}
+                <span>Review &amp; Confirm</span>
+                <span>→</span>
               </button>
             </div>
+          </div>
+        </form>
+      )}
+
+      {/* 6. Tab 3: Review & Confirm Summary */}
+      {step === 3 && (
+        <form onSubmit={handleSubmit} className="space-y-5 mt-6">
+          {/* Member Information Summary */}
+          <div className=" p-6">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Member Information</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Verify the customer profile and contact details.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="text-xs font-medium text-[#2563eb] hover:underline bg-transparent border-none p-0 cursor-pointer"
+              >
+                Edit
+              </button>
+            </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 text-xs">
+              <div>
+                <dt className="text-slate-500">Full Name</dt>
+                <dd className="font-semibold text-slate-900 mt-1">{memberDisplayName || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Email Address</dt>
+                <dd className="font-semibold text-slate-900 mt-1">{formData.email || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Phone Number</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums mt-1">{formData.phoneNumber || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Date of Birth</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums mt-1">{formData.dateOfBirth || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Gender</dt>
+                <dd className="font-semibold text-slate-900 mt-1">
+                  {GENDER_OPTIONS.find((g) => g.value === formData.gender)?.label || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Joining Date</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums mt-1">{formData.joiningDate || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Emergency Contact</dt>
+                <dd className="font-semibold text-slate-900 mt-1">
+                  {[formData.emergencyContactName, formData.emergencyContactRelation].filter(Boolean).join(' · ') || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Emergency Phone</dt>
+                <dd className="font-semibold text-slate-900 tabular-nums mt-1">{formData.emergencyContactPhone || '—'}</dd>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3 pt-2 border-t border-slate-100">
+                <dt className="text-slate-500">Address</dt>
+                <dd className="font-medium text-slate-900 mt-1">{formData.address || '—'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Selected Plan Summary */}
+          <div className=" p-6">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Selected Membership Plan</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Membership pricing, validity, and included benefits.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="text-xs font-medium text-[#2563eb] hover:underline bg-transparent border-none p-0 cursor-pointer"
+              >
+                Change Plan
+              </button>
+            </div>
+
+            {selectedPlan ? (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <div className="text-slate-500">Plan Name</div>
+                    <div className="font-semibold text-slate-900 mt-1">{selectedPlan.name}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Validity</div>
+                    <div className="font-semibold text-slate-900 mt-1">
+                      {formatDurationFull(selectedPlan.durationValue, selectedPlan.durationUnit)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Payment Method</div>
+                    <div className="font-semibold text-slate-900 mt-1">Razorpay Link</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Total Amount</div>
+                    <div className="text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                      {formatInr(selectedPlan.price)}
+                    </div>
+                  </div>
+                </div>
+
+                {selectedPlan.description && (
+                  <div className="pt-3 border-t border-slate-100">
+                    <div className="text-slate-500">Description</div>
+                    <div className="text-slate-700 mt-1">{selectedPlan.description}</div>
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-slate-100">
+                  <div className="text-slate-500 mb-2">Included Perks</div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700">
+                    {resolvePlanPerks(
+                      selectedPlan,
+                      formatDurationFull(selectedPlan.durationValue, selectedPlan.durationUnit)
+                    ).map((perk) => (
+                      <li key={perk} className="flex items-center gap-2">
+                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-amber-700">No plan selected. Click &ldquo;Change Plan&rdquo; to pick one.</p>
+            )}
+          </div>
+
+          {/* Step 3 Footer */}
+          <div className=" px-5 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setStep(2)}
+              className="text-xs font-medium text-[#475467] hover:text-[#101828] hover:underline p-0 transition cursor-pointer disabled:opacity-50"
+            >
+              ← Back to Plans
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSubmitting || !selectedPlan}
+              className="px-6 py-2.5 text-sm font-semibold text-white bg-[#2563eb] hover:bg-[#1d4ed8] active:bg-[#1e40af] disabled:opacity-50 disabled:cursor-not-allowed rounded-sm transition shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none"
+            >
+              {isSubmitting ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                    <circle cx="12" cy="12" r="10" strokeOpacity="0.25" stroke="currentColor" />
+                    <path d="M12 2a10 10 0 0 1 10 10" />
+                  </svg>
+                  <span>Creating member...</span>
+                </>
+              ) : (
+                <span>Confirm &amp; Create Member</span>
+              )}
+            </button>
           </div>
         </form>
       )}

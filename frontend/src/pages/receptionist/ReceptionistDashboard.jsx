@@ -169,6 +169,28 @@ const ReceptionistDashboard = () => {
     minute: '2-digit'
   });
 
+  const renderStatusTag = (member) => {
+    if (member.status === 2) {
+      return (
+        <span className="inline-block mt-1 px-1.5 py-0.5 rounded-xs text-[10px] font-medium bg-emerald-600 text-white">
+          {member.statusName || 'Active'}
+        </span>
+      );
+    }
+    if (member.status === 1) {
+      return (
+        <span className="inline-block mt-1 px-1.5 py-0.5 rounded-xs text-[10px] font-medium bg-slate-500 text-white">
+          {member.statusName || 'Pending'}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-block mt-1 px-1.5 py-0.5 rounded-xs text-[10px] font-medium bg-slate-400 text-white">
+        {member.statusName || 'Inactive'}
+      </span>
+    );
+  };
+
   const formatDate = (value) => {
     if (!value) return '—';
     const d = new Date(value);
@@ -239,19 +261,37 @@ const ReceptionistDashboard = () => {
           {/* Status Filter Tabs */}
           <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg w-fit">
             {[
-              { key: 'all', label: 'All Members' },
-              { key: 'pending', label: 'Pending' },
-              { key: 'active', label: 'Active' },
-              { key: 'inactive', label: 'Inactive' }
+              {
+                key: 'all',
+                label: 'All Members',
+                activeClass: 'bg-white text-slate-900 shadow-2xs',
+                inactiveClass: 'bg-transparent text-slate-600 hover:text-slate-900'
+              },
+              {
+                key: 'pending',
+                label: 'Pending',
+                activeClass: 'bg-slate-500 text-white shadow-2xs',
+                inactiveClass: 'bg-transparent text-slate-600 hover:bg-slate-500/15 hover:text-slate-800'
+              },
+              {
+                key: 'active',
+                label: 'Active',
+                activeClass: 'bg-emerald-600 text-white shadow-2xs',
+                inactiveClass: 'bg-transparent text-emerald-700 hover:bg-emerald-600/15 hover:text-emerald-800'
+              },
+              {
+                key: 'inactive',
+                label: 'Inactive',
+                activeClass: 'bg-slate-400 text-white shadow-2xs',
+                inactiveClass: 'bg-transparent text-slate-500 hover:bg-slate-400/20 hover:text-slate-700'
+              }
             ].map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => handleStatusTabChange(tab.key)}
                 className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer border-none ${
-                  statusFilter === tab.key
-                    ? 'bg-white text-slate-900 shadow-2xs'
-                    : 'bg-transparent text-slate-600 hover:text-slate-900'
+                  statusFilter === tab.key ? tab.activeClass : tab.inactiveClass
                 }`}
               >
                 {tab.label}
@@ -303,115 +343,94 @@ const ReceptionistDashboard = () => {
         <div className="overflow-x-auto no-scrollbar">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold uppercase text-[11px] tracking-wider">
-                <th className="py-2.5 px-4">Member</th>
-                <th className="py-2.5 px-4">Contact</th>
+              <tr className="border-b border-slate-200 bg-white text-slate-700 font-semibold text-xs">
+                <th className="py-2.5 px-4 w-14">SI No</th>
+                <th className="py-2.5 px-4">Name &amp; Code</th>
+                <th className="py-2.5 px-4">Contact &amp; Status</th>
+                <th className="py-2.5 px-4">Email</th>
                 <th className="py-2.5 px-4">Details</th>
                 <th className="py-2.5 px-4">Emergency Contact</th>
-                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4">Joined</th>
                 <th className="py-2.5 px-4">Registered</th>
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-200">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                  <td colSpan={9} className="py-10 text-center text-slate-500">
                     Loading members...
                   </td>
                 </tr>
               ) : members.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-slate-500">
+                  <td colSpan={9} className="py-10 text-center text-slate-500">
                     No member records found.
                   </td>
                 </tr>
               ) : (
-                members.map((member) => {
+                members.slice(0, 10).map((member, index) => {
                   const fullName = member.fullName || `${member.firstName} ${member.lastName}`.trim();
-                  const initials = getInitials(member.firstName, member.lastName, fullName) || 'M';
+                  const serialNo = index + 1;
 
                   return (
-                    <tr key={member.id} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Member Info */}
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 text-[#116dff] font-bold text-[11px] flex items-center justify-center shrink-0">
-                            {initials}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-slate-900 leading-tight">
-                              {fullName}
-                            </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
-                              {member.memberCode}
-                            </div>
-                          </div>
-                        </div>
+                    <tr key={member.id} className="hover:bg-slate-50 transition-colors">
+                      {/* SI No */}
+                      <td className="py-2.5 px-4 text-slate-500 font-medium tabular-nums">
+                        {serialNo}
                       </td>
 
-                      {/* Contact */}
-                      <td className="py-3 px-4">
-                        <div className="text-slate-800 font-medium tabular-nums">
-                          {member.phoneNumber}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {member.email || '—'}
-                        </div>
+                      {/* Name & Code */}
+                      <td className="py-2.5 px-4">
+                        <div className="font-semibold text-slate-900 leading-tight">{fullName}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{member.memberCode}</div>
                       </td>
+
+                      {/* Contact & Status */}
+                      <td className="py-2.5 px-4">
+                        <div className="text-slate-800 tabular-nums">{member.phoneNumber || '—'}</div>
+                        <div>{renderStatusTag(member)}</div>
+                      </td>
+
+                      {/* Email */}
+                      <td className="py-2.5 px-4 text-slate-700">{member.email || '—'}</td>
 
                       {/* Details */}
-                      <td className="py-3 px-4">
-                        <div className="text-slate-800 font-medium">
-                          {member.genderName || '—'}
-                        </div>
-                        <div className="text-[11px] text-slate-500 tabular-nums">
-                          Joined: {member.joiningDate || '—'}
-                        </div>
+                      <td className="py-2.5 px-4">
+                        {member.address ? (
+                          <span className="inline-block px-2 py-0.5 rounded-xs text-[10px] font-medium bg-sky-500 text-white">
+                            {member.address}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
 
                       {/* Emergency Contact */}
-                      <td className="py-3 px-4">
-                        <div className="text-slate-800 font-medium">
-                          {[member.emergencyContactName, member.emergencyContactRelation].filter(Boolean).join(' · ') || '—'}
+                      <td className="py-2.5 px-4">
+                        <div className="text-slate-800">
+                          {[member.emergencyContactName, member.emergencyContactRelation].filter(Boolean).join(' · ') }
                         </div>
                         <div className="text-[11px] text-slate-500 tabular-nums">
                           {member.emergencyContactPhone || '—'}
                         </div>
                       </td>
 
-                      {/* Status */}
-                      <td className="py-3 px-4">
-                        {member.status === 2 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Active
-                          </span>
-                        ) : member.status === 1 ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                            Not yet logged in
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                            {member.statusName || 'Inactive'}
-                          </span>
-                        )}
-                      </td>
+                      {/* Joined */}
+                      <td className="py-2.5 px-4 text-slate-700 tabular-nums">{member.joiningDate || '—'}</td>
 
                       {/* Registered */}
-                      <td className="py-3 px-4 text-slate-600 font-medium tabular-nums">
+                      <td className="py-2.5 px-4 text-slate-600 tabular-nums">
                         {formatDate(member.createdAt)}
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                      <td className="py-2.5 px-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-3">
                           <button
                             type="button"
                             onClick={() => handleViewMember(member.id)}
-                            className="px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-white border border-slate-300 rounded hover:bg-slate-50 transition cursor-pointer"
+                            className="text-xs font-medium text-slate-700 hover:text-slate-950 hover:underline bg-transparent border-none p-0 cursor-pointer"
                           >
                             View
                           </button>
@@ -420,10 +439,10 @@ const ReceptionistDashboard = () => {
                             type="button"
                             disabled={actionMemberId === member.id}
                             onClick={() => handleToggleStatus(member)}
-                            className={`px-2.5 py-1 text-[11px] font-medium rounded border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                            className={`text-xs font-medium hover:underline bg-transparent border-none p-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                               member.status === 2
-                                ? 'text-slate-700 bg-slate-50 border-slate-300 hover:bg-slate-100'
-                                : 'text-emerald-700 bg-white border-emerald-300 hover:bg-emerald-50'
+                                ? 'text-slate-600 hover:text-slate-900'
+                                : 'text-emerald-700 hover:text-emerald-900'
                             }`}
                           >
                             {actionMemberId === member.id
@@ -437,7 +456,7 @@ const ReceptionistDashboard = () => {
                             type="button"
                             disabled={actionMemberId === member.id}
                             onClick={() => setMemberToDelete(member)}
-                            className="px-2.5 py-1 text-[11px] font-medium text-red-600 bg-white border border-red-200 rounded hover:bg-red-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="text-xs font-medium text-red-600 hover:text-red-800 hover:underline bg-transparent border-none p-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             Delete
                           </button>
@@ -451,44 +470,30 @@ const ReceptionistDashboard = () => {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="px-4 py-3 border-t border-slate-200 bg-slate-50/40 flex items-center justify-between text-xs text-slate-600">
+        {/* Footer with View All Members */}
+        <div className="px-4 py-2.5 border-t border-slate-200 bg-white flex items-center justify-between text-xs text-slate-600">
           <div>
-            Showing <span className="font-semibold text-slate-900">{members.length}</span> of{' '}
-            <span className="font-semibold text-slate-900">{totalCount}</span> members &middot; Page{' '}
-            <span className="font-semibold text-slate-900">{pageNumber}</span> of{' '}
-            <span className="font-semibold text-slate-900">{totalPages}</span>
+            Showing first <span className="font-semibold text-slate-900">{Math.min(members.length, 10)}</span> of{' '}
+            <span className="font-semibold text-slate-900">{totalCount}</span> members
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!hasPreviousPage || isLoading}
-              onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 rounded-md border border-slate-300 bg-white text-slate-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-slate-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={!hasNextPage || isLoading}
-              onClick={() => setPageNumber((p) => p + 1)}
-              className="px-3 py-1 rounded-md border border-slate-300 bg-white text-slate-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-slate-50"
-            >
-              Next
-            </button>
-          </div>
+          <Link
+            to="/receptionist/customers"
+            className="text-xs font-semibold text-[#2563eb] hover:underline no-underline"
+          >
+            View All Members →
+          </Link>
         </div>
       </div>
 
       {/* View Member Details Modal */}
       {selectedMember && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-lg overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-lg overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Member Details</h3>
                 {!isLoadingDetail && selectedMember.memberCode && (
-                  <p className="text-[11px] font-mono text-slate-500 mt-0.5">{selectedMember.memberCode}</p>
+                  <p className="text-[11px]  text-slate-500 mt-0.5">{selectedMember.memberCode}</p>
                 )}
               </div>
               <button

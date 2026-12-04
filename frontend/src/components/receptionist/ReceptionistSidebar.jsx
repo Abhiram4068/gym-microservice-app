@@ -7,8 +7,8 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
   const navItemClass = ({ isActive }) =>
     `flex items-center gap-3 px-4 py-2.5 text-[13px] font-medium transition-colors duration-150 no-underline w-full rounded-none ${
       isActive
-        ? 'bg-[#eff6ff] text-[#116dff] font-semibold border-r-2 border-[#116dff]'
-        : 'text-[#475467] hover:bg-slate-50 hover:text-[#0f172a]'
+        ? 'bg-slate-200 text-slate-900 font-semibold'
+        : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
     }`;
 
   const primaryItems = [
@@ -78,62 +78,33 @@ const ReceptionistSidebar = ({ isMobileOpen, onCloseMobile }) => {
 
       {/* Fixed Sidebar Container */}
       <aside
-        className={`fixed top-14 left-0 bottom-0 w-[240px] bg-white border-r border-slate-200 z-40 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-14 left-0 bottom-0 w-[240px] bg-slate-200 border-r border-slate-200 z-40 flex flex-col transition-transform duration-200 ease-in-out lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Navigation Sections */}
-        <div className="py-3 px-0 flex-1 overflow-y-auto no-scrollbar space-y-5">
-          {/* Primary Front Desk Navigation */}
-          <div>
-            <nav className="space-y-0.5">
-                  <div className="px-4 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Operations
-            </div>
-              {primaryItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={onCloseMobile}
-                  className={({ isActive }) => {
-                    // Prevent Front Desk Console from staying highlighted if a hash sub-view is active
-                    const trulyActive =
-                      item.to === '/receptionist/dashboard'
-                        ? isActive && !location.hash
-                        : isActive;
-                    return navItemClass({ isActive: trulyActive });
-                  }}
-                  title={item.label}
-                >
-                  {item.icon}
-                  <span className="truncate">{item.label}</span>
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-
-          {/* Billing & Payments Navigation */}
-          <div>
-            <div className="px-4 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Payments
-            </div>
-            <nav className="space-y-0.5">
-              {operationsItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={onCloseMobile}
-                  className={navItemClass}
-                  title={item.label}
-                >
-                  {item.icon}
-                  <span className="truncate">{item.label}</span>
-                </NavLink>
-              ))}
-            </nav>
-          </div>
+        {/* Navigation */}
+        <div className="py-2 px-0 flex-1 overflow-y-auto no-scrollbar">
+          <nav className="divide-y divide-slate-300 border-b border-slate-300">
+            {[...primaryItems, ...operationsItems].map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={onCloseMobile}
+                className={({ isActive }) => {
+                  const trulyActive =
+                    item.to === '/receptionist/dashboard'
+                      ? isActive && !location.hash
+                      : isActive;
+                  return navItemClass({ isActive: trulyActive });
+                }}
+                title={item.label}
+              >
+                {item.icon}
+                <span className="truncate">{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
         </div>
       </aside>
     </>
