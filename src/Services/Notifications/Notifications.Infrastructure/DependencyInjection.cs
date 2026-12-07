@@ -49,6 +49,8 @@ public static class DependencyInjection
         {
             x.AddConsumer<MemberRegisteredNotificationConsumer>();
             x.AddConsumer<GymContactSyncedConsumer>();
+            x.AddConsumer<PaymentLinkCreatedNotificationConsumer>();
+            x.AddConsumer<PaymentCapturedNotificationConsumer>();
         });
 
         return services;

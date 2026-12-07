@@ -29,6 +29,10 @@ public class GymContactSyncedConsumer : IConsumer<GymContactSyncedV1>
             "Syncing local GymContact read model for Gym {GymId} ({GymName}), OwnerEmail {OwnerEmail}.",
             message.GymId, message.GymName, message.OwnerEmail);
 
+        var updatedAtUtc = message.OccurredAtUtc == default
+            ? DateTime.UtcNow
+            : message.OccurredAtUtc.UtcDateTime;
+
         await _gymContactRepository.UpsertAsync(
             new GymContact
             {
@@ -37,7 +41,7 @@ public class GymContactSyncedConsumer : IConsumer<GymContactSyncedV1>
                 GymEmail = message.GymEmail,
                 OwnerName = message.OwnerName,
                 OwnerEmail = message.OwnerEmail,
-                UpdatedAtUtc = DateTime.UtcNow
+                UpdatedAtUtc = updatedAtUtc
             },
             context.CancellationToken);
     }

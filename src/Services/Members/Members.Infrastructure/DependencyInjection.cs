@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddGymMessaging(configuration, x =>
         {
             x.AddConsumer<MembershipPlanSyncedConsumer>();
+            x.AddConsumer<PaymentCapturedConsumer>();
             x.AddGymEntityFrameworkOutbox<MembersDbContext>();
         });
 

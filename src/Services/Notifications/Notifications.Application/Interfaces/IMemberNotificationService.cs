@@ -13,4 +13,12 @@ public interface IMemberNotificationService
     Task NotifyMemberOnRegisteredAsync(
         MemberRegisteredV1 message,
         CancellationToken cancellationToken = default);
+
+    Task NotifyMemberPaymentLinkCreatedAsync(
+        PaymentLinkCreatedV1 message,
+        CancellationToken cancellationToken = default);
+
+    Task NotifyMemberPaymentCapturedAsync(
+        PaymentCapturedV1 message,
+        CancellationToken cancellationToken = default);
 }

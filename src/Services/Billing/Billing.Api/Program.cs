@@ -52,9 +52,12 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsProduction());
 builder.Services.AddValidatorsFromAssemblyContaining<CreateMembershipPlanRequestValidator>();
 builder.Services.AddScoped<IMembershipPlanService, MembershipPlanService>();
+builder.Services.AddScoped<IPaymentCaptureService, PaymentCaptureService>();
+builder.Services.AddScoped<IBillingInvoiceService, BillingInvoiceService>();
+builder.Services.AddScoped<IRazorpayWebhookService, RazorpayWebhookService>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? ["http://localhost:5173"];

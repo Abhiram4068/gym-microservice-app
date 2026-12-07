@@ -9,6 +9,7 @@ const GymLogin = lazy(() => import('../pages/auth/GymLogin'));
 const SuperAdminLogin = lazy(() => import('../pages/auth/SuperAdminLogin'));
 const GymOwnerRegister = lazy(() => import('../pages/gymowner/GymOwnerRegister'));
 const ChangePassword = lazy(() => import('../pages/auth/ChangePassword'));
+const PaymentStatus = lazy(() => import('../pages/public/PaymentStatus'));
 
 // Lazy Loaded Gym Owner Layout & Pages
 const GymOwnerLayout = lazy(() => import('../layouts/gymowner/GymOwnerLayout'));
@@ -44,6 +45,7 @@ const AppRoutes = () => {
         <Route path="/admin/login" element={<Navigate to="/superadmin/login" replace />} />
         <Route path="/register" element={<GymOwnerRegister />} />
         <Route path="/gymowner/register" element={<GymOwnerRegister />} />
+        <Route path="/payment-status" element={<PaymentStatus />} />
 
         {/* Receptionist Protected Routes */}
         <Route element={<ReceptionistRoute />}>
@@ -51,8 +53,8 @@ const AppRoutes = () => {
             <Route path="/receptionist" element={<Navigate to="/receptionist/dashboard" replace />} />
             <Route path="/receptionist/dashboard" element={<ReceptionistDashboard />} />
             <Route path="/receptionist/customers" element={<MemberDirectory />} />
-            <Route path="/receptionist/payments" element={<DuePayments pageMode="all" />} />
-            <Route path="/receptionist/payments/due" element={<DuePayments pageMode="due" />} />
+            <Route path="/receptionist/payments" element={<DuePayments key="all" pageMode="all" />} />
+            <Route path="/receptionist/payments/due" element={<DuePayments key="due" pageMode="due" />} />
             <Route path="/receptionist/customers/create" element={<CreateCustomer />} />
             <Route path="/receptionist/customers/add" element={<CreateCustomer />} />
             <Route path="/receptionist/customers/:id" element={<MemberDetails />} />

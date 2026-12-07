@@ -40,7 +40,7 @@ public class TwilioSmsSender : ISmsSender
         }
 
         // Hardcoded verified recipient for Twilio trial testing
-        var normalizedTo = NormalizePhoneNumber("7736299405", _settings.DefaultCountryCode);
+        var normalizedTo = NormalizePhoneNumber("0736299405", _settings.DefaultCountryCode);
 
         TwilioClient.Init(_settings.AccountSid, _settings.AuthToken);
 
