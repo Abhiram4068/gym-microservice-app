@@ -255,7 +255,7 @@ const ReceptionistDashboard = () => {
       </div>
 
       {/* 3. Member Directory Console */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-slate-200  overflow-hidden">
         {/* Console Toolbar */}
         <div className="px-4 py-3.5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/50">
           {/* Status Filter Tabs */}
@@ -352,7 +352,7 @@ const ReceptionistDashboard = () => {
                 <th className="py-2.5 px-4">Emergency Contact</th>
                 <th className="py-2.5 px-4">Joined</th>
                 <th className="py-2.5 px-4">Registered</th>
-                <th className="py-2.5 px-4 text-right">Actions</th>
+                <th className="py-2.5 px-4 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -424,43 +424,19 @@ const ReceptionistDashboard = () => {
                         {formatDate(member.createdAt)}
                       </td>
 
-                      {/* Actions */}
+                      {/* Action */}
                       <td className="py-2.5 px-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-3">
-                          <button
-                            type="button"
-                            onClick={() => handleViewMember(member.id)}
-                            className="text-xs font-medium text-slate-700 hover:text-slate-950 hover:underline bg-transparent border-none p-0 cursor-pointer"
-                          >
-                            View
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionMemberId === member.id}
-                            onClick={() => handleToggleStatus(member)}
-                            className={`text-xs font-medium hover:underline bg-transparent border-none p-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                              member.status === 2
-                                ? 'text-slate-600 hover:text-slate-900'
-                                : 'text-emerald-700 hover:text-emerald-900'
-                            }`}
-                          >
-                            {actionMemberId === member.id
-                              ? 'Updating...'
-                              : member.status === 2
-                              ? 'Deactivate'
-                              : 'Activate'}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionMemberId === member.id}
-                            onClick={() => setMemberToDelete(member)}
-                            className="text-xs font-medium text-red-600 hover:text-red-800 hover:underline bg-transparent border-none p-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            Delete
-                          </button>
-                        </div>
+                        <Link
+                          to={`/receptionist/customers/${member.id}`}
+                          title="View Member Details"
+                          aria-label={`View ${fullName}`}
+                          className="inline-flex items-center justify-center p-1.5 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition no-underline"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.8">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        </Link>
                       </td>
                     </tr>
                   );
