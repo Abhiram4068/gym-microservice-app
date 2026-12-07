@@ -297,7 +297,8 @@ public class BillingInvoiceService : IBillingInvoiceService
             planId = line?.PlanId ?? Guid.Empty;
             planName = line?.PlanName ?? "Membership Plan";
 
-            // Expire any stale open links before issuing a fresh Payment attempt
+            // Reopen expired invoices and expire stale open links before issuing a fresh Payment attempt
+            invoice.ReopenPending(expireAtUtc);
             foreach (var stale in invoice.Payments.Where(p => p.Status == PaymentStatus.LinkSent))
             {
                 stale.MarkExpired();
@@ -329,9 +330,41 @@ public class BillingInvoiceService : IBillingInvoiceService
         }
 
         member = await _memberRepository.GetByMemberIdAndGymIdAsync(request.MemberId!.Value, gymId, cancellationToken);
-        if (member is null || member.IsDeleted)
+        if (member is null)
+        {
+            if (string.IsNullOrWhiteSpace(request.MemberFullName) ||
+                (string.IsNullOrWhiteSpace(request.MemberEmail) && string.IsNullOrWhiteSpace(request.MemberPhoneNumber)))
+            {
+                return ApiResponse<InvoiceDto>.NotFound("Member billing contact was not found in this gym.");
+            }
+
+            member = BillingMember.Create(
+                request.MemberId.Value,
+                gymId,
+                string.IsNullOrWhiteSpace(request.MemberCode) ? "MEM" : request.MemberCode.Trim(),
+                request.MemberFullName.Trim(),
+                request.MemberEmail?.Trim() ?? string.Empty,
+                request.MemberPhoneNumber?.Trim() ?? string.Empty,
+                DateTimeOffset.UtcNow);
+
+            await _memberRepository.UpsertAsync(member, cancellationToken);
+        }
+        else if (member.IsDeleted)
         {
             return ApiResponse<InvoiceDto>.NotFound("Member billing contact was not found in this gym.");
+        }
+
+        if (request.MembershipId.HasValue && request.MembershipId.Value != Guid.Empty)
+        {
+            var existingForMembership = await _invoiceRepository.GetByMembershipIdForUpdateAsync(
+                gymId,
+                request.MembershipId.Value,
+                cancellationToken);
+            if (existingForMembership is not null)
+            {
+                return ApiResponse<InvoiceDto>.Conflict(
+                    "An invoice already exists for this membership. Resend the link on that invoice instead.");
+            }
         }
 
         var plan = await _planRepository.GetByIdAndGymIdAsync(request.PlanId!.Value, gymId, cancellationToken);

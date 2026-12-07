@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { billingApi } from '../../api/billing';
+import { membersApi } from '../../api/members';
 import { useToast } from '../../components/common/useToast';
 import { getInitials } from '../../utils/initials';
 
@@ -49,6 +50,15 @@ const DuePayments = ({ pageMode = 'due' }) => {
   const [hasNextPage, setHasNextPage] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [busyInvoiceId, setBusyInvoiceId] = useState(null);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [modalMembers, setModalMembers] = useState([]);
+  const [modalPlans, setModalPlans] = useState([]);
+  const [isLoadingModalData, setIsLoadingModalData] = useState(false);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState('');
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [selectedPurpose, setSelectedPurpose] = useState('2');
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -195,6 +205,67 @@ const DuePayments = ({ pageMode = 'due' }) => {
       .catch(() => showToast(`Link: ${url}`));
   };
 
+  const handleOpenCreateModal = async () => {
+    setShowCreateModal(true);
+    setSelectedMemberId('');
+    setSelectedPlanId('');
+    setSelectedPurpose('2');
+    setIsLoadingModalData(true);
+
+    try {
+      const [membersRes, plansRes] = await Promise.all([
+        membersApi.getMembers({ pageNumber: 1, pageSize: 100, sortBy: 'Name', sortOrder: 'asc' }),
+        billingApi.getPlans({ isActive: true, pageNumber: 1, pageSize: 100, sortBy: 'Name', sortOrder: 'asc' })
+      ]);
+
+      const loadedMembers = membersRes.success && membersRes.data ? membersRes.data.items || [] : [];
+      const loadedPlans = plansRes.success && plansRes.data ? plansRes.data.items || [] : [];
+
+      setModalMembers(loadedMembers);
+      setModalPlans(loadedPlans);
+      if (loadedMembers.length > 0) setSelectedMemberId(loadedMembers[0].id);
+      if (loadedPlans.length > 0) setSelectedPlanId(loadedPlans[0].id);
+    } catch {
+      showToast('Failed to load members or active plans.', 'error');
+    } finally {
+      setIsLoadingModalData(false);
+    }
+  };
+
+  const handleCreatePaymentLink = async (e) => {
+    e.preventDefault();
+    if (!selectedMemberId || !selectedPlanId || isCreatingLink) return;
+
+    const chosenMember = modalMembers.find((m) => m.id === selectedMemberId);
+    const fullName =
+      chosenMember?.fullName ||
+      `${chosenMember?.firstName || ''} ${chosenMember?.lastName || ''}`.trim() ||
+      'Gym Member';
+
+    setIsCreatingLink(true);
+    try {
+      const res = await billingApi.createOrResendPaymentLink({
+        memberId: selectedMemberId,
+        planId: selectedPlanId,
+        purpose: Number(selectedPurpose),
+        memberCode: chosenMember?.memberCode || '',
+        memberFullName: fullName,
+        memberEmail: chosenMember?.email || '',
+        memberPhoneNumber: chosenMember?.phoneNumber || ''
+      });
+
+      if (res.success) {
+        showToast(res.message || 'Invoice and Razorpay payment link created.');
+        setShowCreateModal(false);
+        await fetchInvoices();
+      } else {
+        showToast(res.message || 'Failed to create payment link.', 'error');
+      }
+    } finally {
+      setIsCreatingLink(false);
+    }
+  };
+
   const renderStatusBadge = (invoice) => {
     if (invoice.status === 2) {
       return (
@@ -257,12 +328,21 @@ const DuePayments = ({ pageMode = 'due' }) => {
           </p>
         </div>
 
-        <Link
-          to="/receptionist/customers"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition no-underline self-start sm:self-auto"
-        >
-          <span>View Member Directory</span>
-        </Link>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg transition border-none cursor-pointer"
+          >
+            <span>+ New Payment Link</span>
+          </button>
+          <Link
+            to="/receptionist/customers"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition no-underline"
+          >
+            <span>View Member Directory</span>
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -486,6 +566,107 @@ const DuePayments = ({ pageMode = 'due' }) => {
           </div>
         </div>
       </div>
+
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-md p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Create Razorpay Payment Link</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Issue a renewal or manual invoice link for an existing member.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="text-slate-400 hover:text-slate-700 bg-transparent border-none text-base cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {isLoadingModalData ? (
+              <div className="py-8 text-center text-xs text-slate-500">Loading members and active plans...</div>
+            ) : (
+              <form onSubmit={handleCreatePaymentLink} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Member</label>
+                  <select
+                    value={selectedMemberId}
+                    onChange={(e) => setSelectedMemberId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-zinc-900"
+                  >
+                    {modalMembers.length === 0 ? (
+                      <option value="">No members found</option>
+                    ) : (
+                      modalMembers.map((m) => {
+                        const name = m.fullName || `${m.firstName || ''} ${m.lastName || ''}`.trim() || 'Member';
+                        return (
+                          <option key={m.id} value={m.id}>
+                            {name} ({m.memberCode})
+                          </option>
+                        );
+                      })
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Membership Plan</label>
+                  <select
+                    value={selectedPlanId}
+                    onChange={(e) => setSelectedPlanId(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-zinc-900"
+                  >
+                    {modalPlans.length === 0 ? (
+                      <option value="">No active plans found</option>
+                    ) : (
+                      modalPlans.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} — ₹{Number(p.price || 0).toLocaleString('en-IN')} ({p.durationValue} {p.durationUnitName})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Purpose</label>
+                  <select
+                    value={selectedPurpose}
+                    onChange={(e) => setSelectedPurpose(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-zinc-900"
+                  >
+                    <option value="2">Membership Renewal</option>
+                    <option value="3">Manual Plan Charge</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={isCreatingLink}
+                    onClick={() => setShowCreateModal(false)}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isCreatingLink || !selectedMemberId || !selectedPlanId}
+                    className="px-3.5 py-1.5 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg border-none cursor-pointer disabled:opacity-50"
+                  >
+                    {isCreatingLink ? 'Creating Link...' : 'Generate & Send Link'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -92,4 +92,23 @@ public class Invoice
         Status = InvoiceStatus.Expired;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
+
+    public void ReopenPending(DateTimeOffset newDueAtUtc)
+    {
+        if (Status == InvoiceStatus.Paid)
+        {
+            throw new InvalidOperationException("Cannot reopen a paid invoice.");
+        }
+        if (Status == InvoiceStatus.Void)
+        {
+            throw new InvalidOperationException("Cannot reopen a voided invoice.");
+        }
+
+        Status = InvoiceStatus.Pending;
+        if (newDueAtUtc > DueAtUtc)
+        {
+            DueAtUtc = newDueAtUtc;
+        }
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
 }

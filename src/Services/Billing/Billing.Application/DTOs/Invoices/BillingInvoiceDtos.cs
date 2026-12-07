@@ -22,6 +22,10 @@ public record CreateOrResendPaymentLinkRequestDto
     public Guid? MembershipId { get; init; }
     public Guid? PlanId { get; init; }
     public InvoicePurpose? Purpose { get; init; }
+    public string? MemberCode { get; init; }
+    public string? MemberFullName { get; init; }
+    public string? MemberEmail { get; init; }
+    public string? MemberPhoneNumber { get; init; }
 }
 
 public record InvoiceLineDto
