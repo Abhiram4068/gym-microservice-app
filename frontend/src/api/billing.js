@@ -120,6 +120,86 @@ export const billingApi = {
         message: extractErrorMessage(error, 'Failed to delete membership plan.')
       };
     }
+  },
+
+  getInvoices: async (params = {}) => {
+    try {
+      const queryParams = new URLSearchParams();
+      if (params.search) queryParams.append('search', params.search.trim());
+      if (params.status !== undefined && params.status !== null && params.status !== '') {
+        queryParams.append('status', String(params.status));
+      }
+      if (params.dueFilter) queryParams.append('dueFilter', params.dueFilter);
+      if (params.sortBy) queryParams.append('sortBy', params.sortBy);
+      if (params.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+      if (params.pageNumber) queryParams.append('pageNumber', String(params.pageNumber));
+      if (params.pageSize) queryParams.append('pageSize', String(params.pageSize));
+
+      const qs = queryParams.toString();
+      const response = await axiosClient.get(`/billing/invoices${qs ? `?${qs}` : ''}`);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: extractErrorMessage(error, 'Failed to fetch invoices.')
+      };
+    }
+  },
+
+  getInvoiceById: async (id) => {
+    try {
+      const response = await axiosClient.get(`/billing/invoices/${id}`);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: extractErrorMessage(error, 'Failed to fetch invoice details.')
+      };
+    }
+  },
+
+  createOrResendPaymentLink: async (payload) => {
+    try {
+      const response = await axiosClient.post('/billing/payment-links', payload);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message || 'Payment link generated and queued for delivery.'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: extractErrorMessage(error, 'Failed to generate Razorpay payment link.')
+      };
+    }
+  },
+
+  syncInvoiceStatus: async (invoiceId) => {
+    try {
+      const response = await axiosClient.post(`/billing/invoices/${invoiceId}/sync`);
+      return {
+        success: true,
+        data: response.data?.data,
+        message: response.data?.message || 'Invoice payment status verified.'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        data: null,
+        message: extractErrorMessage(error, 'Failed to verify payment status with Razorpay.')
+      };
+    }
   }
 };
 

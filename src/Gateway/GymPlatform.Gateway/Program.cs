@@ -1,11 +1,34 @@
 using System;
+using System.Threading.RateLimiting;
 using GymPlatform.Common.Logging;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddGymSerilog("Gateway");
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 30;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 0;
+    });
+
+    options.AddFixedWindowLimiter("webhooks", limiter =>
+    {
+        limiter.PermitLimit = 120;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limiter.QueueLimit = 10;
+    });
+});
 
 builder.Services.AddCors(options =>
 {
@@ -22,6 +45,7 @@ var app = builder.Build();
 
 app.UseGymSerilogRequestLogging();
 app.UseCors("AllowFrontend");
+app.UseRateLimiter();
 
 // Ensure every proxied request carries an X-Correlation-ID header
 app.Use(async (context, next) =>

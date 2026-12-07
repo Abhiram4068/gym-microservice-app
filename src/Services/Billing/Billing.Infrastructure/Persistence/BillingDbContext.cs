@@ -12,6 +12,11 @@ public class BillingDbContext : DbContext
     }
 
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
+    public DbSet<BillingMember> BillingMembers => Set<BillingMember>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<WebhookReceipt> WebhookReceipts => Set<WebhookReceipt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

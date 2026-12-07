@@ -58,6 +58,13 @@ public class AuthService : IAuthService
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var user = await _userRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
 
+        if (user != null && user.Role != UserRole.SuperAdmin)
+        {
+            _passwordHasher.VerifyPassword(request.Password, DummyHash);
+            _logger.LogWarning("User {Email} with role {Role} attempted SuperAdmin portal login.", user.Email, user.Role);
+            return ApiResponse<LoginResponseDto>.Unauthorized("Invalid email or password.");
+        }
+
         var authFailure = VerifyCredentials<LoginResponseDto>(user, request.Email, request.Password);
         if (authFailure != null)
         {

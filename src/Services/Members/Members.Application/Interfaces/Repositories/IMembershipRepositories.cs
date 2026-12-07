@@ -14,4 +14,7 @@ public interface IPlanSummaryRepository
 public interface IMembershipRepository
 {
     Task AddAsync(Membership membership, CancellationToken cancellationToken = default);
+    Task<Membership?> GetByIdAndGymIdForUpdateAsync(Guid membershipId, Guid gymId, CancellationToken cancellationToken = default);
+    Task<Membership?> GetLatestPendingByMemberAndPlanForUpdateAsync(Guid memberId, Guid planId, Guid gymId, CancellationToken cancellationToken = default);
+    Task<Membership?> GetLatestActiveByMemberAsync(Guid memberId, Guid gymId, Guid excludeMembershipId, CancellationToken cancellationToken = default);
 }
