@@ -2,9 +2,11 @@ using GymPlatform.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Notifications.Application.Interfaces;
 using Notifications.Application.Services;
 using Notifications.Infrastructure.Email;
+using Notifications.Infrastructure.Messaging;
 using Notifications.Infrastructure.Messaging.Consumers;
 using Notifications.Infrastructure.Persistence;
 using Notifications.Infrastructure.Persistence.Repositories;
@@ -41,8 +43,11 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IGymContactRepository, GymContactRepository>();
+        services.AddScoped<IInAppNotificationRepository, InAppNotificationRepository>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<ISmsSender, TwilioSmsSender>();
+        services.TryAddScoped<IRealtimeNotificationPublisher, NullRealtimeNotificationPublisher>();
+        services.AddScoped<IInAppNotificationService, InAppNotificationService>();
         services.AddScoped<IMemberNotificationService, MemberNotificationService>();
 
         services.AddGymMessaging(configuration, x =>

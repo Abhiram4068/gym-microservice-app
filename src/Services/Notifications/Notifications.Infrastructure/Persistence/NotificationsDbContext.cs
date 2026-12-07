@@ -11,6 +11,7 @@ public class NotificationsDbContext : DbContext
     }
 
     public DbSet<GymContact> GymContacts => Set<GymContact>();
+    public DbSet<InAppNotification> InAppNotifications => Set<InAppNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
