@@ -1,5 +1,6 @@
 import { getUserData } from '../../utils/tokenStorage';
 import { authApi } from '../../api/auth';
+import NotificationBell from '../common/NotificationBell';
 
 const GymOwnerNavbar = ({ onToggleMobileSidebar }) => {
   const user = getUserData();
@@ -57,6 +58,8 @@ const GymOwnerNavbar = ({ onToggleMobileSidebar }) => {
 
       {/* Right: Owner Profile & Logout */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <NotificationBell variant="light" />
+
         {/* Owner Profile Badge */}
         <div className="flex items-center gap-2.5 pl-2.5 sm:pl-3 border-l border-zinc-200">
           <div className="w-8 h-8 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-semibold">

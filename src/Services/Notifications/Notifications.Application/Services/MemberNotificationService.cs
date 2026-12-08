@@ -159,40 +159,6 @@ public class MemberNotificationService : IMemberNotificationService
         var gymContact = await _gymContactRepository.GetByGymIdAsync(message.GymId, cancellationToken);
         var gymName = gymContact?.GymName ?? "GymFlow";
 
-        // 0. Persist and push In-App notifications for Gym Owner (Role 2) & Receptionist (Role 3)
-        try
-        {
-            var title = "New Member Registered";
-            var notificationMessage = $"{message.FullName} ({message.MemberCode}) joined {gymName}.";
-
-            await _inAppNotificationService.CreateAndPublishAsync(
-                gymId: message.GymId,
-                targetRole: "2",
-                recipientUserId: null,
-                title: title,
-                message: notificationMessage,
-                type: "MemberRegistered",
-                referenceUrl: "/gym-owner/dashboard",
-                cancellationToken: cancellationToken);
-
-            await _inAppNotificationService.CreateAndPublishAsync(
-                gymId: message.GymId,
-                targetRole: "3",
-                recipientUserId: null,
-                title: title,
-                message: notificationMessage,
-                type: "MemberRegistered",
-                referenceUrl: $"/receptionist/customers/{message.MemberId}",
-                cancellationToken: cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(
-                ex,
-                "Failed to create in-app notifications for Gym {GymId} regarding Member {MemberId} ({MemberCode}).",
-                message.GymId, message.MemberId, message.MemberCode);
-        }
-
         var safeGymName = WebUtility.HtmlEncode(gymName);
         var safeMemberName = WebUtility.HtmlEncode(message.FullName);
         var safeMemberCode = WebUtility.HtmlEncode(message.MemberCode);

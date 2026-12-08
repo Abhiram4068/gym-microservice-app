@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { getUserData } from '../../utils/tokenStorage';
 import { authApi } from '../../api/auth';
+import NotificationBell from '../common/NotificationBell';
 
 const ReceptionistNavbar = ({ onToggleMobile }) => {
   const user = getUserData();
@@ -49,6 +50,8 @@ const ReceptionistNavbar = ({ onToggleMobile }) => {
 
       {/* Right: Actions, Staff Identity & Logout */}
       <div className="flex items-center gap-3">
+        <NotificationBell variant="dark" />
+
         {/* Action Button */}
         <NavLink
           to="/receptionist/customers/add"
